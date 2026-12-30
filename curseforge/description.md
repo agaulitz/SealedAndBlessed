@@ -5,6 +5,7 @@
 - **Assigned seals:** give each paladin a judgement to keep on the boss: Wisdom, Light, Crusader or Justice. One click on your bar casts the seal.
 - **Split blessings by spec:** with fewer than three paladins, not everyone can have Might, Wisdom and Kings. Feral druids can get Might while restoration druids get Wisdom, from the same paladin.
 - **Tracking per player:** a class only turns green when everyone in it has the blessing they should get from you. Hover to see who is missing what.
+- **Aura colours:** green means your assigned aura is on. Yellow means you switched to a resistance aura (Shadow, Frost or Fire), so you can swap for one fight without being reassigned. Red means no aura, or the wrong main aura (Devotion, Retribution or Concentration).
 - **Auto-assign:** one click fills in every paladin. You can sort the preferred auras, seals and blessings for each spec.
 - **Next button:** keep clicking it to cast whatever is needed most, in the right order.
 
