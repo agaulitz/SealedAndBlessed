@@ -1,0 +1,29 @@
+## Interface: 16001
+## Title: Blessed
+## Notes: Assigns and tracks paladin auras, seals and blessings, by talent spec. Works with PallyPower users.
+## Version: 0.1.0
+## Category: Buffs & Debuffs
+## IconTexture: Interface\Icons\Spell_Magic_GreaterBlessingofKings
+## SavedVariables: BlessedDB
+## SavedVariablesPerCharacter: BlessedCharDB
+## OptionalDeps: ElvUI, EllesmereUI, SharedMedia, BigWigs
+
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+Libs\ChatThrottleLib\ChatThrottleLib.lua
+Libs\LibSharedMedia-3.0\LibSharedMedia-3.0.lua
+Libs\LibPallyPowerSync-1.0\LibPallyPowerSync-1.0.lua
+
+Data.lua
+Planner.lua
+Core.lua
+State.lua
+Roster.lua
+Inspect.lua
+Sync.lua
+Tracker.lua
+Skin.lua
+Bar.lua
+Board.lua
+Settings.lua
+Probe.lua
