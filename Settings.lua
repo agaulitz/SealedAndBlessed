@@ -392,7 +392,7 @@ local function Open(name)
 end
 
 local function Create()
-	window = Skin.Window("BlessedSettings", "Blessed settings", "settingsPosition")
+	window = Skin.Window("SealedAndBlessedSettings", "Sealed & Blessed settings", "settingsPosition")
 	window:SetSize(INNER + 2 * MARGIN, 300)
 	local x = MARGIN
 	for _, tab in ipairs({ { "Bar", BarPage }, { "Look", LookPage }, { "Auto-assign", ListPage } }) do

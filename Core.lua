@@ -3,7 +3,7 @@ local addonName, ns = ...
 local Data = ns.Data
 
 ns.addonName = addonName
-ns.version = "0.1.0"
+ns.version = "1.0.0"
 
 -- Saved settings --------------------------------------------------------------
 
@@ -47,9 +47,9 @@ local function CopyDefaults(target, defaults)
 end
 
 local function InitSavedVariables()
-	BlessedDB = BlessedDB or {}
-	BlessedCharDB = BlessedCharDB or {}
-	ns.db, ns.charDB = BlessedDB, BlessedCharDB
+	SealedAndBlessedDB = SealedAndBlessedDB or {}
+	SealedAndBlessedCharDB = SealedAndBlessedCharDB or {}
+	ns.db, ns.charDB = SealedAndBlessedDB, SealedAndBlessedCharDB
 	CopyDefaults(ns.db, ns.defaults)
 	for _, key in ipairs({ "specs", "overrides", "blessingLists", "auraLists", "sealLists" }) do
 		ns.db[key] = ns.db[key] or {}
@@ -210,8 +210,9 @@ ns.On("PLAYER_LOGIN", function()
 	ns.QueueUpdate()
 end)
 
-SLASH_BLESSED1 = "/blessed"
-SlashCmdList.BLESSED = function(text)
+SLASH_SEALEDANDBLESSED1 = "/sb"
+SLASH_SEALEDANDBLESSED2 = "/blessed" -- the name it had before
+SlashCmdList.SEALEDANDBLESSED = function(text)
 	local command = strtrim(text or ""):lower()
 	if command == "" then
 		ns.Board:Toggle()
@@ -231,15 +232,15 @@ SlashCmdList.BLESSED = function(text)
 	elseif command == "probe" then
 		ns.Probe:Run()
 	else
-		ns.Print("/blessed opens the board. Also: auto, bar, lock, settings, report, probe.")
+		ns.Print("/sb opens the board. Also: auto, bar, lock, settings, report, probe.")
 	end
 end
 
 -- For key bindings and the minimap.
-function Blessed_ToggleBoard()
+function SealedAndBlessed_ToggleBoard()
 	ns.Board:Toggle()
 end
 
-BINDING_HEADER_BLESSED = "Blessed"
-BINDING_NAME_BLESSED_BOARD = "Open the board"
-_G["BINDING_NAME_CLICK BlessedNext:LeftButton"] = "Cast the next blessing"
+BINDING_HEADER_SEALEDANDBLESSED = "Sealed & Blessed"
+BINDING_NAME_SEALEDANDBLESSED_BOARD = "Open the board"
+_G["BINDING_NAME_CLICK SealedAndBlessedNext:LeftButton"] = "Cast the next blessing"

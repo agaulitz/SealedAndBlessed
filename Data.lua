@@ -137,7 +137,7 @@ for key, def in pairs(Data.blessings) do
 		Data.blessingBySpell[entry[1]] = { key = key, rank = rank, greater = false }
 	end
 	for rank, entry in ipairs(def.greater) do
-		Data.blessingBySpell[entry[1]] = { key = key, rank = rank, greater = true }
+		Data.blessingBySpell[entry[1]] = { key = key, rank = rank, greater = true, level = entry[2] }
 	end
 end
 for key, def in pairs(Data.auras) do
@@ -173,6 +173,11 @@ end
 -- Whether a paladin of this level has the Greater version of a blessing they know.
 function Data.HasGreater(key, level)
 	return level >= Data.blessings[key].greater[1][2]
+end
+
+-- Whether a Greater Blessing can be cast on a target of this level.
+function Data.GreaterFits(spell, targetLevel)
+	return targetLevel <= 0 or targetLevel >= Data.blessingBySpell[spell].level - Data.RANK_LEVEL_GAP
 end
 
 -- The best rank of a blessing for a target of this level. "knows" says whether a spell is known.

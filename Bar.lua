@@ -179,7 +179,7 @@ end
 -- Buttons ------------------------------------------------------------------------------------------
 
 local function CreateClassButton(class)
-	local button = SecureButton("BlessedClass" .. class, frame)
+	local button = SecureButton("SealedAndBlessedClass" .. class, frame)
 	button.class = class
 	button.classIcon = Skin.Icon(button)
 	Skin.SetClassIcon(button.classIcon, class)
@@ -206,7 +206,8 @@ local function GreaterMacro(state, spell)
 	for _, item in ipairs(state.members) do
 		local member = item.member
 		if member.online then
-			local list = not member.dead and ns.Tracker.InRange(member, spell) and near or far
+			local fits = not member.dead and ns.Data.GreaterFits(spell, member.level)
+			local list = fits and ns.Tracker.InRange(member, spell) and near or far
 			list[#list + 1] = member.unit
 		end
 	end
@@ -284,7 +285,7 @@ local function CreateHandle()
 			ns.Board:Toggle()
 		elseif mouse == "RightButton" then
 			MenuUtil.CreateContextMenu(self, function(_, root)
-				root:CreateTitle("Blessed")
+				root:CreateTitle("Sealed & Blessed")
 				root:CreateButton(ns.db.barLocked and "Unlock" or "Lock", function()
 					ns.db.barLocked = not ns.db.barLocked
 				end)
@@ -298,14 +299,14 @@ local function CreateHandle()
 		end
 	end)
 	Skin.Tooltip(handle, function(tooltip)
-		tooltip:AddLine("Blessed")
+		tooltip:AddLine("Sealed & Blessed")
 		tooltip:AddLine("Click for the board, right-click for options.", 0.8, 0.8, 0.8)
 		tooltip:AddLine(ns.db.barLocked and "Locked." or "Drag to move.", 0.8, 0.8, 0.8)
 	end)
 end
 
 function Bar:Create()
-	frame = CreateFrame("Frame", "BlessedBar", UIParent, "SecureHandlerBaseTemplate")
+	frame = CreateFrame("Frame", "SealedAndBlessedBar", UIParent, "SecureHandlerBaseTemplate")
 	frame:SetSize(10, 10)
 	frame:SetMovable(true)
 	frame:SetClampedToScreen(true)
@@ -317,15 +318,19 @@ function Bar:Create()
 	end
 	CreateHandle()
 
-	auraButton = CreateSimpleButton("BlessedAura")
+	auraButton = CreateSimpleButton("SealedAndBlessedAura")
 	Skin.Tooltip(auraButton, function(tooltip)
 		local key = ns.State.own.aura
 		if key then
 			tooltip:AddLine(Data.auras[key].label .. " Aura")
-			tooltip:AddLine(ns.Tracker.running[ns.me] == key and "Active" or "Click to turn it on", 0.8, 0.8, 0.8)
+			local running = ns.Tracker.running[ns.me]
+			if running and running ~= key then
+				tooltip:AddLine("You have " .. Data.auras[running].label .. " on", 0.8, 0.8, 0.8)
+			end
+			tooltip:AddLine(running == key and "Active" or "Click to turn it on", 0.8, 0.8, 0.8)
 		end
 	end)
-	sealButton = CreateSimpleButton("BlessedSeal")
+	sealButton = CreateSimpleButton("SealedAndBlessedSeal")
 	Skin.Tooltip(sealButton, function(tooltip)
 		local key = ns.State.own.seal
 		if key then
@@ -344,7 +349,7 @@ function Bar:Create()
 		end
 		button:SetAttribute("_onenter", ON_ENTER)
 	end
-	nextButton = CreateSimpleButton("BlessedNext")
+	nextButton = CreateSimpleButton("SealedAndBlessedNext")
 	nextButton.text = Skin.Text(nextButton, "LEFT")
 	Skin.Tooltip(nextButton, function(tooltip)
 		local cast = Bar.nextCast
@@ -485,7 +490,9 @@ function Bar:Paint()
 	local own = ns.State.own
 	if own.aura then
 		auraButton.icon:SetTexture(ns.AuraIcon(own.aura))
-		Skin.SetStatus(auraButton, ns.Tracker.running[ns.me] == own.aura and "good" or "missing")
+		-- A resistance aura may stand in for the assigned one, for a fight that needs it.
+		local running = ns.Tracker.running[ns.me]
+		Skin.SetStatus(auraButton, running == own.aura and "good" or running and Data.auras[running].raid and "soon" or "missing")
 	end
 	if own.seal then
 		sealButton.icon:SetTexture(ns.SealIcon(own.seal))

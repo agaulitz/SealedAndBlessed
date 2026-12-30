@@ -1,11 +1,12 @@
 ## Interface: 16001
-## Title: Blessed
+## Title: Sealed & Blessed
 ## Notes: Assigns and tracks paladin auras, seals and blessings, by talent spec. Works with PallyPower users.
-## Version: 0.1.0
+## Version: 1.0.0
+## X-License: MIT
 ## Category: Buffs & Debuffs
-## IconTexture: Interface\Icons\Spell_Magic_GreaterBlessingofKings
-## SavedVariables: BlessedDB
-## SavedVariablesPerCharacter: BlessedCharDB
+## IconTexture: Interface\AddOns\SealedAndBlessed\Media\Icon.tga
+## SavedVariables: SealedAndBlessedDB
+## SavedVariablesPerCharacter: SealedAndBlessedCharDB
 ## OptionalDeps: ElvUI, EllesmereUI, SharedMedia, BigWigs
 
 Libs\LibStub\LibStub.lua

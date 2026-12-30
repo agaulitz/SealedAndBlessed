@@ -159,6 +159,30 @@ function State:CanPayGreater(spell)
 	return castable
 end
 
+-- Whether a Greater Blessing uses up a Symbol of Kings. The game doesn't say, so the symbols are counted
+-- before and after you cast one. Until that has happened it is taken to be free.
+local before
+function State:GreaterCosts()
+	return ns.charDB.greaterCosts == true and (self.own.symbols or 0) > 0
+end
+
+function State:WatchSymbols()
+	before = before or C_Item.GetItemCount(Data.SYMBOL_OF_KINGS)
+end
+
+function State:CheckSymbols()
+	-- The bags follow a moment after the cast.
+	ns.Soon("symbols", 3, function()
+		local after = C_Item.GetItemCount(Data.SYMBOL_OF_KINGS)
+		-- More than before means some were bought or looted, which says nothing.
+		if before and after <= before then
+			ns.charDB.greaterCosts = after < before
+			ns.QueueUpdate()
+		end
+		before = nil
+	end)
+end
+
 -- The rows in the order the board shows them.
 function State:Sorted()
 	local list = {}

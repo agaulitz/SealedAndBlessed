@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- /blessed probe: checks in the game what could not be checked outside it, and prints the answers.
+-- /sb probe: checks in the game what could not be checked outside it, and prints the answers.
 local Probe = {}
 ns.Probe = Probe
 
@@ -77,7 +77,7 @@ function Probe:Run()
 	for _, name in ipairs(ns.Skin.Textures()) do
 		hasMinimalist = hasMinimalist or name == "Minimalist"
 	end
-	Answer("Minimalist texture", true, hasMinimalist and "from another addon" or "not found, using Blessed's own")
+	Answer("Minimalist texture", true, hasMinimalist and "from another addon" or "not found, using Sealed & Blessed's own")
 
 	-- Spells and buttons
 	local own = ns.State.own
@@ -97,11 +97,13 @@ function Probe:Run()
 		if spell then
 			local usable, noMana = C_Spell.IsSpellUsable(spell)
 			Answer("Greater " .. Data.blessings[key].label .. " can be cast now", ns.Yes(usable),
-				("%d Symbols of Kings%s"):format(own.symbols, ns.Yes(noMana) and ", not enough mana" or ""))
+				("%d Symbols of Kings, Greater Blessings %s%s"):format(own.symbols,
+					ns.charDB.greaterCosts == nil and "not cast yet" or ns.charDB.greaterCosts and "use them up" or "are free",
+					ns.Yes(noMana) and ", not enough mana" or ""))
 		end
 	end
 	for _, key in ipairs(Data.CLASSES) do
-		local button = _G["BlessedClass" .. key]
+		local button = _G["SealedAndBlessedClass" .. key]
 		if button and button:IsShown() then
 			print("  " .. key .. ": " .. (button:GetAttribute("macrotext1") or tostring(button:GetAttribute("spell1"))))
 		end

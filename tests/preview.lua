@@ -20,8 +20,8 @@ C.Run(1)
 C.Cast(25916, 3) C.Run(1) C.Cast(25290, 5) C.Run(1)
 C.Bless(25898, 3, 2) C.Bless(25898, 7, 2)
 C.Run(2)
-C.env.SlashCmdList.BLESSED("")
-for _, child in ipairs(C.env.BlessedBoard._children) do if child.class == "DRUID" then C.Click(child) end end
+C.env.SlashCmdList.SEALEDANDBLESSED("")
+for _, child in ipairs(C.env.SealedAndBlessedBoard._children) do if child.class == "DRUID" then C.Click(child) end end
 
 local letters = {}
 for key, def in pairs(ns.Data.blessings) do for _, e in ipairs(def.ranks) do letters[e[1]] = def.label:sub(1, 1) end for _, e in ipairs(def.greater) do letters[e[1]] = def.label:sub(1, 1) end end
@@ -81,19 +81,19 @@ local function Preview(root)
 end
 
 local html = { "<meta charset=utf-8><style>body{background:#3c4a3f;font-family:Arial}.box{position:relative;margin:14px;display:inline-block;vertical-align:top}.box div{position:absolute;box-sizing:border-box}</style>" }
-html[#html + 1] = Preview(C.env.BlessedBoard)
-C.env.BlessedClassDRUID.rows._shown = true
-html[#html + 1] = "<br>" .. Preview(C.env.BlessedBar) .. "<div style='height:100px'></div>"
-C.env.SlashCmdList.BLESSED("settings")
-local settings = C.env.BlessedSettings
+html[#html + 1] = Preview(C.env.SealedAndBlessedBoard)
+C.env.SealedAndBlessedClassDRUID.rows._shown = true
+html[#html + 1] = "<br>" .. Preview(C.env.SealedAndBlessedBar) .. "<div style='height:100px'></div>"
+C.env.SlashCmdList.SEALEDANDBLESSED("settings")
+local settings = C.env.SealedAndBlessedSettings
 for _, tab in ipairs({ "Bar", "Look", "Auto-assign" }) do
 	for _, child in ipairs(settings._children) do if child.text and child.text._text == tab then C.Click(child) end end
 	html[#html + 1] = Preview(settings)
 end
 ns.db.barVertical = true
 ns.QueueUpdate() C.Run(1)
-C.env.BlessedClassDRUID.rows._shown = true
-html[#html + 1] = Preview(C.env.BlessedBar)
+C.env.SealedAndBlessedClassDRUID.rows._shown = true
+html[#html + 1] = Preview(C.env.SealedAndBlessedBar)
 local file = assert(io.open(arg[1], "w"))
 file:write(table.concat(html, "\n"))
 file:close()

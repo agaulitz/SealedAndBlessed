@@ -102,7 +102,7 @@ local function NameTooltip(tooltip, line)
 		tooltip:AddLine(source and spec .. ", " .. source or spec, 1, 1, 1)
 	end
 	if row.blessed then
-		tooltip:AddLine("Uses Blessed " .. row.blessed, 0.8, 0.8, 0.8)
+		tooltip:AddLine("Uses Sealed & Blessed " .. row.blessed, 0.8, 0.8, 0.8)
 	elseif row.heard then
 		tooltip:AddLine("Uses PallyPower or an addon like it. Doesn't see seals.", 0.8, 0.8, 0.8)
 	else
@@ -179,7 +179,7 @@ local function CreateRow(index)
 		local row = line.row
 		tooltip:AddLine(row.seal and "Keeps " .. ns.JudgementName(row.seal) .. " on the boss" or "No seal assigned")
 		if not row.blessed then
-			tooltip:AddLine("This paladin doesn't use Blessed and won't see it.", 0.9, 0.6, 0.3)
+			tooltip:AddLine("This paladin doesn't use Sealed & Blessed and won't see it.", 0.9, 0.6, 0.3)
 		end
 		Hint(tooltip, row)
 	end)
@@ -443,7 +443,7 @@ local function CreateFooter()
 			tooltip:AddLine("While it is on, anyone in the group with the addon can change your assignments. Otherwise only the leader and assistants can.", 0.8, 0.8, 0.8, true)
 		end)
 	end
-	Add(Skin.Button(footer, "Clear", 60, function() StaticPopup_Show("BLESSED_CLEAR") end))
+	Add(Skin.Button(footer, "Clear", 60, function() StaticPopup_Show("SEALEDANDBLESSED_CLEAR") end))
 	local report = Add(Skin.Button(footer, "Report", 60, function() ns.State:Report() end))
 	Skin.Tooltip(report, function(tooltip)
 		tooltip:AddLine("Report")
@@ -452,7 +452,7 @@ local function CreateFooter()
 	Add(Skin.Button(footer, "Settings", 70, function() ns.Settings:Toggle() end))
 end
 
-StaticPopupDialogs.BLESSED_CLEAR = {
+StaticPopupDialogs.SEALEDANDBLESSED_CLEAR = {
 	text = "Clear all auras, seals and blessings of every paladin you can change?",
 	button1 = YES,
 	button2 = NO,
@@ -463,7 +463,7 @@ StaticPopupDialogs.BLESSED_CLEAR = {
 }
 
 local function Create()
-	window = Skin.Window("BlessedBoard", "Blessed", "boardPosition")
+	window = Skin.Window("SealedAndBlessedBoard", "Sealed & Blessed", "boardPosition")
 	window:SetWidth(WIDTH)
 	CreateHeader(1, "Aura")
 	CreateHeader(2, "Seal")
@@ -540,7 +540,7 @@ local function PlaceMinimapButton()
 end
 
 function Board:CreateMinimapButton()
-	minimapButton = CreateFrame("Button", "BlessedMinimapButton", Minimap)
+	minimapButton = CreateFrame("Button", "SealedAndBlessedMinimapButton", Minimap)
 	minimapButton:SetSize(24, 24)
 	minimapButton:SetFrameStrata("MEDIUM")
 	minimapButton:SetFrameLevel(8)
@@ -570,7 +570,7 @@ function Board:CreateMinimapButton()
 		self:SetScript("OnUpdate", nil)
 	end)
 	Skin.Tooltip(minimapButton, function(tooltip)
-		tooltip:AddLine("Blessed")
+		tooltip:AddLine("Sealed & Blessed")
 		tooltip:AddLine("Click for the board, right-click for settings.", 0.8, 0.8, 0.8)
 	end)
 	PlaceMinimapButton()

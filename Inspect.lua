@@ -1,7 +1,7 @@
 local _, ns = ...
 
 -- Finds out every member's talent spec. In this order: what you set by hand, what the player's own
--- addon says (Blessed, or LibSpecialization in BigWigs and others), and inspecting their talents.
+-- addon says (Sealed & Blessed, or LibSpecialization in BigWigs and others), and inspecting their talents.
 local Inspect = {}
 ns.Inspect = Inspect
 

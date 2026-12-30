@@ -19,6 +19,15 @@ Tracker.running = {}
 -- True while the last read could not see the buffs.
 Tracker.hidden = false
 
+-- How long your own blessings last, single and Greater: an hour, unless a buff of yours says otherwise.
+-- The legacy talent Permanence makes Greater Blessings last two. The newest buff counts, because older
+-- ones can be from before the talent was changed. It is remembered for the next login.
+local LASTS = { [false] = "singleLasts", [true] = "greaterLasts" }
+local newest = { [false] = -math.huge, [true] = -math.huge } -- when that buff was cast
+local function Lasts(greater)
+	return ns.charDB[LASTS[greater]] or Data.BLESSING_DURATION
+end
+
 local changed = {}
 
 local BLESSING_SPELLS = {}
@@ -38,9 +47,16 @@ local function SourceName(unit)
 end
 
 local function Entry(aura, info)
+	local source = SourceName(aura.sourceUnit)
+	if source == ns.me and Readable(aura.duration) and Readable(aura.expirationTime) and (aura.duration or 0) > 0 then
+		local cast = aura.expirationTime - aura.duration
+		if cast >= newest[info.greater] then
+			ns.charDB[LASTS[info.greater]], newest[info.greater] = aura.duration, cast
+		end
+	end
 	return {
 		expires = Readable(aura.expirationTime) and aura.expirationTime or 0,
-		source = SourceName(aura.sourceUnit),
+		source = source,
 		greater = info.greater,
 	}
 end
@@ -166,7 +182,7 @@ function Tracker:Status(member, key)
 	end
 	local entry = self:Get(member, key)
 	if entry then
-		local left = entry.expires == 0 and Data.BLESSING_DURATION or entry.expires - GetTime()
+		local left = entry.expires == 0 and Lasts(entry.greater) or entry.expires - GetTime()
 		return left < ns.db.warnMinutes * 60 and "soon" or "good", left, entry.estimate
 	end
 	if not member.visible or not read[member.name] then
@@ -193,11 +209,27 @@ function Tracker:ClassState(class)
 	local own = ns.State.own
 	local state = { class = class, key = own.assign[class], total = 0, blessed = 0, needs = {}, members = {} }
 	local soon, away = false, 0
-	for _, member in ipairs(ns.Roster:OfClass(class)) do
+	-- Singles are for a class that needs different things. If all are to get the same, that is a Greater
+	-- Blessing, also when it was assigned one by one.
+	local members, shared = ns.Roster:OfClass(class), nil
+	for i, member in ipairs(members) do
+		local key = ns.State:BlessingFor(own, member)
+		if i == 1 then
+			shared = key
+		elseif key ~= shared then
+			shared = nil
+		end
+	end
+	if shared and own.greater[shared] then
+		state.key = shared
+	else
+		shared = nil
+	end
+	for _, member in ipairs(members) do
 		local key, single = ns.State:BlessingFor(own, member)
 		if key and own.known[key] then
 			local status, left, estimate = self:Status(member, key)
-			local item = { member = member, key = key, single = single, status = status, left = left, estimate = estimate }
+			local item = { member = member, key = key, single = single and not shared, status = status, left = left, estimate = estimate }
 			state.members[#state.members + 1] = item
 			if status ~= "offline" then
 				state.total = state.total + 1
@@ -223,55 +255,50 @@ function Tracker:ClassState(class)
 	return state
 end
 
--- The next spell to cast: { spell, member, key, greater }. Greater Blessings come first, because
--- casting one replaces your own singles on that class. One lone player gets a single blessing, which
--- saves a Symbol of Kings.
+-- The Greater Blessing an item of a class's needs is to be done with, or nil if it takes a single one:
+-- one assigned as such, no Greater version, nothing to pay it with, or a player of too low a level.
+local function GreaterFor(state, item)
+	local greater = not item.single and state.key and ns.State.own.greater[state.key]
+	if greater and ns.State:CanPayGreater(greater) and Data.GreaterFits(greater, item.member.level) then
+		return greater
+	end
+end
+
+-- Whether a class's Greater Blessing would only spend a symbol: one player needs it, and a single one
+-- lasts them as long.
+local function Wasteful(state)
+	if not ns.State:GreaterCosts() or Lasts(true) > Lasts(false) then
+		return false
+	end
+	local count = 0
+	for _, item in ipairs(state.needs) do
+		if GreaterFor(state, item) then
+			count = count + 1
+		end
+	end
+	return count == 1
+end
+
+-- The next spell to cast: { spell, member, key, greater }. A class gets its Greater Blessing, also for one
+-- player unless that is a waste. Those come first, because casting one replaces your own singles on that class.
 function Tracker:Next(states)
-	local own = ns.State.own
-
-	local function Reachable(items, spellOf)
-		for _, item in ipairs(items) do
-			local spell = spellOf(item)
-			if spell and self.InRange(item.member, spell) then
-				return { spell = spell, member = item.member, key = item.key }
-			end
-		end
+	local wasteful = {}
+	for class, state in pairs(states) do
+		wasteful[class] = Wasteful(state)
 	end
-
-	for _, wanted in ipairs({ "missing", "soon" }) do
-		for _, class in ipairs(Data.CLASSES) do
-			local state = states[class]
-			local greater = state and state.key and own.greater[state.key]
-			if greater and ns.State:CanPayGreater(greater) then
-				local items = {}
-				for _, item in ipairs(state.needs) do
-					if not item.single and item.status == wanted then
-						items[#items + 1] = item
+	for _, greater in ipairs({ true, false }) do
+		for _, wanted in ipairs({ "missing", "soon" }) do
+			for _, class in ipairs(Data.CLASSES) do
+				local state = states[class]
+				for _, item in ipairs(state and state.needs or {}) do
+					local spell = not wasteful[class] and GreaterFor(state, item) or nil
+					if item.status == wanted and (spell ~= nil) == greater then
+						spell = spell or Data.SingleSpell(item.key, item.member.level, ns.State.Knows)
+						if spell and self.InRange(item.member, spell) then
+							return { spell = spell, member = item.member, key = item.key, greater = greater }
+						end
 					end
 				end
-				if #items >= 2 then
-					local cast = Reachable(items, function() return greater end)
-					if cast then
-						cast.greater = true
-						return cast
-					end
-				end
-			end
-		end
-	end
-	for _, wanted in ipairs({ "missing", "soon" }) do
-		for _, class in ipairs(Data.CLASSES) do
-			local items = {}
-			for _, item in ipairs(states[class] and states[class].needs or {}) do
-				if item.status == wanted then
-					items[#items + 1] = item
-				end
-			end
-			local cast = Reachable(items, function(item)
-				return Data.SingleSpell(item.key, item.member.level, ns.State.Knows)
-			end)
-			if cast then
-				return cast
 			end
 		end
 	end
@@ -291,7 +318,7 @@ local function Put(member, key, greater)
 		end
 	end
 	list[key] = {
-		expires = GetTime() + Data.BLESSING_DURATION, source = ns.me, greater = greater, estimate = true,
+		expires = GetTime() + Lasts(greater), source = ns.me, greater = greater, estimate = true,
 	}
 	read[member.name] = true
 end
@@ -318,6 +345,9 @@ end
 
 ns.On("UNIT_SPELLCAST_SENT", function(unit, target, cast, spell)
 	if Readable(unit) and unit == "player" and Readable(cast) and Readable(spell) and Data.blessingBySpell[spell] then
+		if Data.blessingBySpell[spell].greater then
+			ns.State:WatchSymbols()
+		end
 		wipe(sent)
 		sent[cast] = Readable(target) and target or nil
 	end
@@ -326,6 +356,9 @@ end)
 ns.On("UNIT_SPELLCAST_SUCCEEDED", function(unit, cast, spell)
 	if not Readable(unit) or unit ~= "player" or not Readable(spell) then
 		return
+	end
+	if Data.blessingBySpell[spell] and Data.blessingBySpell[spell].greater then
+		ns.State:CheckSymbols()
 	end
 	if Data.blessingBySpell[spell] and Readable(cast) then
 		Tracker:Cast(spell, sent[cast])

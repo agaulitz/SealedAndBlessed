@@ -25,7 +25,7 @@ end
 
 function T.load(ns, ...)
 	for _, file in ipairs({ ... }) do
-		assert(loadfile(file))("Blessed", ns)
+		assert(loadfile(file))("SealedAndBlessed", ns)
 	end
 	return ns
 end

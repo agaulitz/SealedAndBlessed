@@ -1,7 +1,7 @@
 local _, ns = ...
 
 -- Talks to other players' addons. Blessings and auras go over PallyPower's own messages, so
--- everything that works with PallyPower works with Blessed. Seals and talent specs, which PallyPower
+-- everything that works with PallyPower works with Sealed & Blessed. Seals and talent specs, which PallyPower
 -- has no message for, go over a prefix of our own:
 --   H;version;spec;seals known;seal assigned    about the sender
 --   J;paladin;seal                              an assignment, "-" for none

@@ -5,13 +5,13 @@ local Skin = {}
 ns.Skin = Skin
 
 local LSM = LibStub("LibSharedMedia-3.0")
-local OWN_TEXTURE = "Interface\\AddOns\\Blessed\\Media\\Minimal.tga"
+local OWN_TEXTURE = "Interface\\AddOns\\SealedAndBlessed\\Media\\Minimal.tga"
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
 local panels, bars, texts = {}, {}, {}
 
 function Skin:Load()
-	LSM:Register("statusbar", "Blessed Minimal", OWN_TEXTURE)
+	LSM:Register("statusbar", "Sealed & Blessed Minimal", OWN_TEXTURE)
 	LSM.RegisterCallback(self, "LibSharedMedia_Registered", function(_, kind)
 		if kind == "statusbar" or kind == "font" then
 			ns.Soon("skin", 0.5, function() Skin:Apply() end)

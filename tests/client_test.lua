@@ -129,7 +129,7 @@ local function MightDuty(options)
 	ns.State:SetAura("Anna Bright", "retribution")
 	ns.State:SetSeal("Anna Bright", "crusader")
 	C.Run(2)
-	return C, ns, C.env.BlessedNext, C.env.BlessedClassDRUID
+	return C, ns, C.env.SealedAndBlessedNext, C.env.SealedAndBlessedClassDRUID
 end
 
 T.test("Next: Greater first, then the singles, then done", function()
@@ -163,17 +163,133 @@ T.test("recasting a Greater makes the singles go missing again", function()
 	T.eq(druid.status, "missing")
 end)
 
-T.test("one player short gets a single and saves the symbol", function()
-	local C, ns, nextButton = MightDuty()
-	C.Cast(25916, 3) C.Cast(25916, 7) C.Run(1) C.Cast(25290, 5) C.Run(1) C.Cast(25290, 6) C.Run(1.5)
+-- Everything is on, then raid4, one of two who get Might, dies and comes back without it.
+local function OneShort(economy, lasts, saved)
+	local C, ns, nextButton = MightDuty({ saved = saved })
+	C.reagentEconomy = economy
+	C.blessingDuration = 3600
+	C.Cast(25290, 5) C.Run(1) C.blessingDuration = lasts
+	C.Cast(25916, 3) C.Run(1.5) C.Cast(25916, 7) C.Run(1.5)
+	C.blessingDuration = 3600
+	C.Cast(25290, 5) C.Run(1.5) C.Cast(25290, 6) C.Run(4)
 	T.eq(nextButton._attr.spell, nil)
 	C.units[4].dead, C.units[4].auras = true, {}
 	C.Fire("UNIT_FLAGS", "raid4") C.Fire("UNIT_AURA", "raid4") C.Run(1.5)
 	T.eq(nextButton._attr.spell, nil, "nothing for the dead")
 	C.units[4].dead = false
 	C.Fire("UNIT_FLAGS", "raid4") C.Run(1.5)
-	T.eq(nextButton._attr.spell, 25291)
 	T.eq(nextButton._attr.unit, "raid4")
+	return C, ns, nextButton
+end
+
+T.test("one player short: a single if the Greater costs a symbol and lasts no longer", function()
+	local C, ns, nextButton = OneShort(nil, 3600)
+	T.eq(ns.charDB.greaterCosts, true)
+	T.eq(nextButton._attr.spell, 25291)
+	C.Cast(25291, 4) C.Run(1.5)
+	T.eq(nextButton._attr.spell, nil, "done, the other singles are still on")
+	-- Two short is worth the symbol.
+	for _, i in ipairs({ 3, 4 }) do C.units[i].auras = {} C.Fire("UNIT_AURA", "raid" .. i) end
+	C.Run(1.5)
+	T.eq(nextButton._attr.spell, 25916, "two short")
+	-- The last symbol gone, nothing can pay for it.
+	C.symbols = 0 C.Fire("BAG_UPDATE_DELAYED") C.Run(1.5)
+	T.eq(nextButton._attr.spell, 25291, "no symbols")
+end)
+
+T.test("one player short: the Greater with Permanence, Reagent Economy or both", function()
+	for name, case in pairs({ permanence = { nil, 7200 }, economy = { true, 3600 }, both = { true, 7200 } }) do
+		local C, ns, nextButton = OneShort(case[1], case[2])
+		T.eq(ns.charDB.greaterCosts, not case[1], name)
+		T.eq(nextButton._attr.spell, 25916, name)
+		C.Cast(25916, 4) C.Run(1.5)
+		T.eq(nextButton._attr.spell, 25290, name .. ": then the singles it replaced")
+	end
+end)
+
+T.test("a changed Reagent Economy is noticed at the next Greater, and all of it is remembered", function()
+	local C, ns, nextButton = OneShort(nil, 7200)
+	C.reagentEconomy = true
+	C.blessingDuration = 7200
+	C.Cast(25916, 4) C.Run(4)
+	T.eq(ns.charDB.greaterCosts, false, "free now")
+	C.reagentEconomy = nil
+	C.Cast(25916, 4) C.Run(4)
+	T.eq(ns.charDB.greaterCosts, true, "costs again")
+	-- Symbols bought in between say nothing.
+	C.reagentEconomy = true
+	C.blessingDuration = 7200
+	C.Cast(25916, 4) C.symbols = C.symbols + 5 C.Run(4)
+	T.eq(ns.charDB.greaterCosts, true, "bought some")
+	local _, again = Raid({ saved = { C.env.SealedAndBlessedDB, C.env.SealedAndBlessedCharDB } })
+	T.eq(again.charDB.greaterCosts, true)
+	T.eq(again.charDB.greaterLasts, 7200)
+end)
+
+T.test("a class with one player gets a Greater, alone and in a raid", function()
+	local C = Mock.New({ units = { { first = "Me", class = "PALADIN", points = { 0, 0, 51 } } }, spells = ALL })
+	local ns = C.Load()
+	C.Run(5) ns.State:AutoAssign() C.Run(2)
+	T.eq(C.env.SealedAndBlessedNext._attr.spell, 25916, "alone")
+	local D, raid = Raid()
+	D.Run(60)
+	raid.State:SetBlessing("Anna Bright", "MAGE", "might")
+	D.Run(2)
+	T.eq(D.env.SealedAndBlessedNext._attr.spell, 25916, "the only mage")
+	T.eq(D.env.SealedAndBlessedNext._attr.unit, "raid9")
+	-- Too low for the Greater rank, so that one gets a single.
+	D.units[9].level = 41
+	D.Fire("UNIT_LEVEL", "raid9") D.Run(2)
+	T.eq(D.env.SealedAndBlessedNext._attr.spell, 19837, "level 41")
+end)
+
+T.test("singles that are the same for the whole class become one Greater", function()
+	local C, ns, nextButton, druid = MightDuty()
+	C.Cast(25916, 7) C.Run(1.5)
+	ns.State:SetSingle("Anna Bright", "Fay Claw", "wisdom")
+	C.Run(1.5)
+	T.eq(nextButton._attr.spell, 25916, "one still wants Might")
+	ns.State:SetSingle("Anna Bright", "Fin Claw", "wisdom")
+	C.Run(1.5)
+	T.eq(nextButton._attr.spell, 25918)
+	assert(druid._attr.macrotext1:find("Spell25918", 1, true), druid._attr.macrotext1)
+	C.Cast(25918, 3) C.Run(1.5)
+	T.eq(nextButton._attr.spell, nil, "done")
+	T.eq(druid.status, "good")
+end)
+
+-- A Greater Might on the druids that the game hides; how it stands after 65 minutes.
+local function HiddenCast(C, ns)
+	C.secret = true
+	C.Cast(25916, 3, true) C.Run(3900)
+	local status = ns.Tracker:Status(ns.Roster.byName["Fay Claw"], "might")
+	C.secret = false
+	return status
+end
+
+T.test("without Permanence a Greater Blessing lasts an hour", function()
+	local C, ns = MightDuty()
+	T.eq(HiddenCast(C, ns), "missing", "nothing read yet")
+	C.Cast(25916, 3) C.Run(1.5)
+	T.eq(HiddenCast(C, ns), "missing", "read as an hour")
+	-- Another paladin's talent says nothing about yours.
+	C.blessingDuration = 7200
+	C.Bless(25898, 3, 2) C.Run(1.5)
+	T.eq(HiddenCast(C, ns), "missing", "the other paladin has it")
+end)
+
+T.test("with Permanence a Greater Blessing lasts two hours, until the talent is dropped", function()
+	local C, ns, _, druid = MightDuty()
+	C.Cast(25916, 7) C.Run(60) -- a rogue, still from before the talent
+	C.blessingDuration = 7200
+	C.Cast(25916, 3) C.Run(1.5)
+	T.eq(druid.rows[1].time._text, "120m")
+	ns.Tracker:ReadAll() C.Run(1.5) -- the rogue's old hour is read last
+	T.eq(HiddenCast(C, ns), "good", "with the talent")
+	C.blessingDuration = 3600
+	C.Cast(25916, 7) C.Run(1.5)
+	ns.Tracker:ReadAll() C.Run(1.5)
+	T.eq(HiddenCast(C, ns), "missing", "talent dropped")
 end)
 
 T.test("without symbols everyone gets singles", function()
@@ -194,7 +310,7 @@ T.test("Reagent Economy: Greater Blessings without symbols, and no message about
 	C.noMana, C.reagentEconomy = false, false
 	T.eq(Spell(), 25291, "talent stopped working")
 	assert(not C.Hover(nextButton):find("Symbol", 1, true), "message")
-	C.env.SlashCmdList.BLESSED("probe")
+	C.env.SlashCmdList.SEALEDANDBLESSED("probe")
 end)
 
 T.test("a low-level player gets a rank they can have", function()
@@ -217,7 +333,7 @@ end)
 
 T.test("aura and seal buttons", function()
 	local C, ns = MightDuty()
-	local aura, seal = C.env.BlessedAura, C.env.BlessedSeal
+	local aura, seal = C.env.SealedAndBlessedAura, C.env.SealedAndBlessedSeal
 	T.eq(aura._attr.macrotext, "/cast !Spell10301")
 	T.eq(aura.status, "missing")
 	C.units[1].auras = { { spellId = 10301, expirationTime = 0, sourceUnit = "raid1" } }
@@ -231,8 +347,8 @@ T.test("the board shows no status colours", function()
 	local C = MightDuty()
 	C.units[1].auras = { { spellId = 10301, expirationTime = 0, sourceUnit = "raid1" } }
 	C.Fire("UNIT_AURA", "raid1")
-	C.env.SlashCmdList.BLESSED("")
-	local board = C.env.BlessedBoard
+	C.env.SlashCmdList.SEALEDANDBLESSED("")
+	local board = C.env.SealedAndBlessedBoard
 	for _, child in ipairs(board._children) do if child.class == "DRUID" then C.Click(child) end end
 	C.Cast(25916, 3) C.Run(3)
 	local checked = 0
@@ -275,13 +391,13 @@ T.test("combat: buffs hidden, nothing protected is touched, times go on as estim
 	C.combat, C.secret, C.lockdown = false, false, false
 	C.Fire("PLAYER_REGEN_ENABLED") C.Run(3)
 	T.eq(ns.Sync:HeldCount(), 0)
-	assert(C.env.BlessedClassROGUE._attr.macrotext1:find("Spell25898", 1, true), "new assignment on the button")
+	assert(C.env.SealedAndBlessedClassROGUE._attr.macrotext1:find("Spell25898", 1, true), "new assignment on the button")
 end)
 
 T.test("order is aura, seal, classes, next: horizontal, vertical, and reversed", function()
 	local C, ns = MightDuty()
 	local env = C.env
-	local order = { env.BlessedAura, env.BlessedSeal, env.BlessedClassROGUE, env.BlessedClassDRUID, env.BlessedNext }
+	local order = { env.SealedAndBlessedAura, env.SealedAndBlessedSeal, env.SealedAndBlessedClassROGUE, env.SealedAndBlessedClassDRUID, env.SealedAndBlessedNext }
 	local function Check(axis, sign, point)
 		ns.QueueUpdate() C.Run(1)
 		local last = 0
@@ -300,14 +416,14 @@ T.test("order is aura, seal, classes, next: horizontal, vertical, and reversed",
 	Check(5, 1, "BOTTOMLEFT")
 	ns.db.barVertical = false
 	Check(4, -1, "TOPRIGHT")
-	T.eq(env.BlessedClassMAGE._shown, false, "class without a duty")
-	T.eq(env.BlessedClassWARRIOR._shown, false, "class not here")
+	T.eq(env.SealedAndBlessedClassMAGE._shown, false, "class without a duty")
+	T.eq(env.SealedAndBlessedClassWARRIOR._shown, false, "class not here")
 end)
 
 T.test("the handle stays when locked, and its menu follows the settings", function()
 	local C, ns = MightDuty()
 	local handle
-	for _, child in ipairs(C.env.BlessedBar._children) do
+	for _, child in ipairs(C.env.SealedAndBlessedBar._children) do
 		if child._scripts.OnDragStart then handle = child end
 	end
 	local function Menu()
@@ -317,12 +433,12 @@ T.test("the handle stays when locked, and its menu follows the settings", functi
 		return table.concat(texts, ",")
 	end
 	local moves = 0
-	C.env.BlessedBar.StartMoving = function() moves = moves + 1 end
-	T.eq(Menu(), "Blessed,Lock,Vertical,Board,Settings")
+	C.env.SealedAndBlessedBar.StartMoving = function() moves = moves + 1 end
+	T.eq(Menu(), "Sealed & Blessed,Lock,Vertical,Board,Settings")
 	C.menu.items[2].args[1]()
 	C.menu.items[3].args[1]()
 	ns.QueueUpdate() C.Run(1)
-	T.eq(Menu(), "Blessed,Unlock,Horizontal,Board,Settings")
+	T.eq(Menu(), "Sealed & Blessed,Unlock,Horizontal,Board,Settings")
 	T.eq(handle._shown, true, "handle shown while locked")
 	handle._scripts.OnDragStart(handle)
 	T.eq(moves, 0, "moved while locked")
@@ -334,11 +450,11 @@ end)
 T.test("a left-click on the handle opens the board, a drag doesn't", function()
 	local C, ns = MightDuty()
 	local handle
-	for _, child in ipairs(C.env.BlessedBar._children) do
+	for _, child in ipairs(C.env.SealedAndBlessedBar._children) do
 		if child._scripts.OnDragStart then handle = child end
 	end
 	local run = handle._scripts
-	local function Board() return C.env.BlessedBoard ~= nil and C.env.BlessedBoard._shown end
+	local function Board() return C.env.SealedAndBlessedBoard ~= nil and C.env.SealedAndBlessedBoard._shown end
 	local function Drag(stopFirst)
 		run.OnMouseDown(handle, "LeftButton")
 		run.OnDragStart(handle)
@@ -396,8 +512,8 @@ end
 T.test("board: cells change assignments", function()
 	local C, ns = Raid()
 	C.Run(60)
-	C.env.SlashCmdList.BLESSED("")
-	local board = C.env.BlessedBoard
+	C.env.SlashCmdList.SEALEDANDBLESSED("")
+	local board = C.env.SealedAndBlessedBoard
 	assert(board._shown, "board hidden")
 	local row
 	for _, child in ipairs(board._children) do if child.row and child.row.name == "Bo Stone" then row = child end end
@@ -411,17 +527,17 @@ end)
 
 T.test("every control on the board and in the settings can be used", function()
 	local C, ns = Assigned()
-	C.env.SlashCmdList.BLESSED("")
-	for _, child in ipairs(C.env.BlessedBoard._children) do
+	C.env.SlashCmdList.SEALEDANDBLESSED("")
+	for _, child in ipairs(C.env.SealedAndBlessedBoard._children) do
 		if child.class == "DRUID" and child._scripts.OnClick then C.Click(child) end
 	end
 	C.Run(3)
-	assert(Exercise(C, C.env.BlessedBoard) > 40, "board controls")
-	C.env.SlashCmdList.BLESSED("settings")
-	assert(Exercise(C, C.env.BlessedSettings) > 40, "settings controls")
-	Exercise(C, C.env.BlessedMinimapButton)
-	Exercise(C, C.env.BlessedBar)
-	for _, command in ipairs({ "auto", "bar", "bar", "lock", "report", "probe", "help" }) do C.env.SlashCmdList.BLESSED(command) end
+	assert(Exercise(C, C.env.SealedAndBlessedBoard) > 40, "board controls")
+	C.env.SlashCmdList.SEALEDANDBLESSED("settings")
+	assert(Exercise(C, C.env.SealedAndBlessedSettings) > 40, "settings controls")
+	Exercise(C, C.env.SealedAndBlessedMinimapButton)
+	Exercise(C, C.env.SealedAndBlessedBar)
+	for _, command in ipairs({ "auto", "bar", "bar", "lock", "report", "probe", "help" }) do C.env.SlashCmdList.SEALEDANDBLESSED(command) end
 	C.Run(3)
 	local all = table.concat(C.printed, "\n")
 	assert(all:find("Your talents: 0/0/51 Retribution", 1, true), all)
@@ -447,9 +563,9 @@ T.test("a warrior assistant can assign, and has no bar", function()
 	C.Run(10)
 	ns.State:AutoAssign()
 	T.eq(ns.State.paladins.Pal.assign.WARRIOR, "kings")
-	T.eq(C.env.BlessedBar, nil)
-	C.env.SlashCmdList.BLESSED("")
-	Exercise(C, C.env.BlessedBoard)
+	T.eq(C.env.SealedAndBlessedBar, nil)
+	C.env.SlashCmdList.SEALEDANDBLESSED("")
+	Exercise(C, C.env.SealedAndBlessedBoard)
 end)
 
 T.test("alone, below level 20, and leaving a group", function()
@@ -458,7 +574,7 @@ T.test("alone, below level 20, and leaving a group", function()
 	ns.State:AutoAssign()
 	C.Run(2)
 	T.eq(ns.State.own.assign.PALADIN, "might")
-	T.eq(C.env.BlessedNext._attr.spell, 19740)
+	T.eq(C.env.SealedAndBlessedNext._attr.spell, 19740)
 	T.eq(#C.sent, 0, "sent alone")
 	local D, ns2 = Assigned()
 	while #D.units > 1 do table.remove(D.units) end
@@ -470,7 +586,7 @@ end)
 
 T.test("assignments survive a reload", function()
 	local C, ns = MightDuty()
-	local D, again = Raid({ saved = { C.env.BlessedDB, C.env.BlessedCharDB } })
+	local D, again = Raid({ saved = { C.env.SealedAndBlessedDB, C.env.SealedAndBlessedCharDB } })
 	T.eq(again.State.own.assign.DRUID, "might")
 	T.eq(again.State.own.singles["Rea Leaf"], "wisdom")
 	T.eq(again.State.own.aura, "retribution")
@@ -480,8 +596,8 @@ end)
 
 T.test("the settings window is as high as the open page", function()
 	local C = Raid()
-	C.env.SlashCmdList.BLESSED("settings")
-	local window = C.env.BlessedSettings
+	C.env.SlashCmdList.SEALEDANDBLESSED("settings")
+	local window = C.env.SealedAndBlessedSettings
 	local function Height(tab)
 		for _, child in ipairs(window._children) do
 			if child.text and child.text._text == tab then C.Click(child) end
@@ -516,9 +632,54 @@ T.test("EllesmereUI's bar textures can be chosen", function()
 	T.eq(#ns.Skin.Textures(), before + 2, "asked again")
 	ns.db.texture = "Ellesmere: Matte"
 	ns.Skin:Apply()
-	T.eq(C.env.BlessedClassDRUID.back._texture, "eui\\matte.tga")
+	T.eq(C.env.SealedAndBlessedClassDRUID.back._texture, "eui\\matte.tga")
 	-- Turned off again, or changed so that it can't be read.
 	local other, ons = Raid()
 	other.env.EllesmereUI = { BuildBarTextureTables = function() error("changed") end }
 	T.eq(#ons.Skin.Textures(), before)
+end)
+
+T.test("aura button: green assigned, yellow for a resistance aura, red for none or another", function()
+	local C, ns = MightDuty()
+	local function Status(key)
+		local me = C.units[1]
+		for i = #me.auras, 1, -1 do
+			if ns.Data.auraBySpell[me.auras[i].spellId] then table.remove(me.auras, i) end
+		end
+		if key then
+			table.insert(me.auras, { spellId = ns.Data.auras[key].ranks[1], expirationTime = 0, sourceUnit = C.Token(1), by = 1 })
+		end
+		C.Fire("UNIT_AURA", C.Token(1)) C.Run(1.5)
+		return C.env.SealedAndBlessedAura.status
+	end
+	T.eq(Status(nil), "missing", "none")
+	for key, status in pairs({ retribution = "good", devotion = "missing", concentration = "missing",
+		shadow = "soon", frost = "soon", fire = "soon" }) do
+		T.eq(Status(key), status, key)
+	end
+	Status("fire")
+	assert(C.Hover(C.env.SealedAndBlessedAura):find("You have Fire", 1, true), C.Hover(C.env.SealedAndBlessedAura))
+	T.eq(Status(nil), "missing", "turned off")
+	-- Assigned a resistance aura, another main aura is still wrong.
+	ns.State:SetAura("Anna Bright", "fire") C.Run(1)
+	T.eq(Status("fire"), "good")
+	T.eq(Status("frost"), "soon")
+	T.eq(Status("devotion"), "missing")
+end)
+
+T.test("/sb is the command, and the old one still works", function()
+	local C = Raid()
+	T.eq(C.env.SLASH_SEALEDANDBLESSED1, "/sb")
+	T.eq(C.env.SLASH_SEALEDANDBLESSED2, "/blessed")
+	C.env.SlashCmdList.SEALEDANDBLESSED("")
+	T.eq(C.env.SealedAndBlessedBoard._shown, true, "board")
+end)
+
+T.test("the version is the same in the TOC and the code", function()
+	local _, ns = Raid()
+	for line in io.lines("SealedAndBlessed.toc") do
+		local version = line:match("^## Version: ([%d.]+)")
+		if version then return T.eq(ns.version, version) end
+	end
+	error("no version in the TOC")
 end)

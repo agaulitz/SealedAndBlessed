@@ -94,7 +94,7 @@ function Mock.New(options)
 	function special:SetTexture(texture) assert(texture ~= nil, "SetTexture(nil)") self._texture = texture end
 	function special:SetVertexColor(r, g, b, a) assert(r and g and b) self._color = { r, g, b, a } end
 	function special:SetColorTexture(r, g, b) assert(r and g and b) self._color = { r, g, b } end
-	function special:SetTextColor(r, g, b) assert(r and g and b) end
+	function special:SetTextColor(r, g, b) assert(r and g and b) self._textColor = { r, g, b } end
 	function special:SetAlpha(a) assert(type(a) == "number") self._alpha = a end
 	function special:SetFont(path, size) assert(path and size > 0) end
 	function special:SetTexCoord() self._isIcon = true end
@@ -296,10 +296,10 @@ function Mock.New(options)
 		end,
 	}
 
-	local OPTIONAL = { InspectFrame = true, BlessedDB = true, BlessedCharDB = true, LibStub = true, LibSharedMedia = true,
-		EllesmereUI = true, BlessedNext = true, LSM_LCID = true, WOW_PROJECT_ID = true }
+	local OPTIONAL = { InspectFrame = true, SealedAndBlessedDB = true, SealedAndBlessedCharDB = true, LibStub = true, LibSharedMedia = true,
+		EllesmereUI = true, SealedAndBlessedNext = true, LSM_LCID = true, WOW_PROJECT_ID = true }
 	setmetatable(env, { __index = function(_, key)
-		if OPTIONAL[key] or tostring(key):match("^Blessed") or tostring(key):match("^LOCALE") then return nil end
+		if OPTIONAL[key] or tostring(key):match("^SealedAndBlessed") or tostring(key):match("^LOCALE") then return nil end
 		error("unknown global " .. tostring(key), 2)
 	end })
 
@@ -327,17 +327,17 @@ function Mock.New(options)
 	function C.Load()
 		local ns = {}
 		C.ns = ns
-		if options.saved then env.BlessedDB, env.BlessedCharDB = options.saved[1], options.saved[2] end
+		if options.saved then env.SealedAndBlessedDB, env.SealedAndBlessedCharDB = options.saved[1], options.saved[2] end
 		local files = {}
 		for _, file in ipairs(FILES) do files[#files + 1] = file end
-		for line in io.lines("Blessed.toc") do
+		for line in io.lines("SealedAndBlessed.toc") do
 			line = line:gsub("\r", "")
 			if line:match("^%w+%.lua$") then files[#files + 1] = line end
 		end
 		for _, file in ipairs(files) do
 			local chunk = assert(loadfile(file))
 			setfenv(chunk, env)
-			chunk("Blessed", ns)
+			chunk("SealedAndBlessed", ns)
 		end
 		C.Fire("PLAYER_LOGIN")
 		C.Fire("PLAYER_ENTERING_WORLD")
@@ -353,7 +353,10 @@ function Mock.New(options)
 		local u = C.units[targetIndex]
 		C.Fire("UNIT_SPELLCAST_SENT", "player", u.name, "cast" .. C.now, spell)
 		if not noAura then C.Bless(spell, targetIndex, 1) end
+		local info = C.ns.Data.blessingBySpell[spell]
+		if info and info.greater and not C.reagentEconomy then C.symbols = math.max(0, C.symbols - 1) end
 		C.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast" .. C.now, spell)
+		C.Fire("BAG_UPDATE_DELAYED")
 	end
 	-- Puts a blessing on as the server does: Greater on the whole class, replacing the caster's others.
 	function C.Bless(spell, targetIndex, casterIndex)
@@ -365,7 +368,7 @@ function Mock.New(options)
 					local other = C.ns.Data.blessingBySpell[a.spellId]
 					if other and (a.by == casterIndex or other.key == info.key) then table.remove(u.auras, j) end
 				end
-				table.insert(u.auras, { spellId = spell, expirationTime = C.now + 3600, sourceUnit = C.Token(casterIndex), by = casterIndex })
+				table.insert(u.auras, { spellId = spell, expirationTime = C.now + (C.blessingDuration or 3600), duration = C.blessingDuration or 3600, sourceUnit = C.Token(casterIndex), by = casterIndex })
 				C.Fire("UNIT_AURA", C.Token(i))
 			end
 		end

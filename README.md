@@ -1,8 +1,8 @@
-# Blessed
+# Sealed & Blessed
 
 Assigns and tracks paladin auras, seals and blessings in WoW Forever. It plans by talent spec instead of by class, and works together with players who use PallyPower, Benediction or anything else that speaks PallyPower's messages.
 
-`/blessed` or the minimap button opens the board.
+`/sb` or the minimap button opens the board.
 
 It can be on at the same time as PallyPower, which is handy for comparing them, but use one of them in a real raid. Both send assignments in your name and neither listens to the other on the same computer, so other players see whichever spoke last.
 
@@ -15,7 +15,7 @@ One row per paladin, and from left to right **aura, seal, blessings per class**.
 - Click a class icon to see its players, their specs, and every paladin's blessing on them. Click there to give one player a single blessing.
 - Right-click a paladin's name to set their spec by hand or leave them out of auto-assign.
 
-**Seal** is the judgement that paladin keeps on the boss. Only players with Blessed see it; use **Report** to tell the others in chat.
+**Seal** is the judgement that paladin keeps on the boss. Only players with Sealed & Blessed see it; use **Report** to tell the others in chat.
 
 | Button | Does |
 |---|---|
@@ -52,19 +52,20 @@ The blessings were compared in December 2026 with the [WoWSims Forever](https://
 
 An aura is given once per party, a resistance aura and a seal once per raid. All lists can be sorted per spec under Settings, Auto-assign.
 
-Specs come from, in this order: what you set by hand, the player's own addon (Blessed, or BigWigs and others with LibSpecialization), and inspecting their talents. Inspecting needs them nearby and you out of combat. Until a spec is known, the class's own list is used.
+Specs come from, in this order: what you set by hand, the player's own addon (Sealed & Blessed, or BigWigs and others with LibSpecialization), and inspecting their talents. Inspecting needs them nearby and you out of combat. Until a spec is known, the class's own list is used.
 
 ## The casting bar
 
 For paladins. **Aura, seal, classes, next**, side by side or stacked (Settings, Bar).
 
 - **Class:** left-click casts the Greater Blessing, right-click the next single one that is due. Hover for the players; click one to bless only them. The button shows only the status colour; the time left is in the list you get on hover.
-- **Next:** whatever is most useful now. Greater Blessings go first, because casting one removes your own singles from that class. A lone player gets a single blessing, which saves a Symbol of Kings. It has a key binding too. If you have no symbols, it uses single blessings, unless the Reagent Economy legacy talent makes Greater Blessings free.
-- Red is missing, yellow is running out, green is fine. `~` means the time is an estimate. The seal is always green: judging uses it up, so its colour would say nothing.
+- **Next:** whatever is most useful now. A class gets its Greater Blessing, even for one player if you have the legacy talent Reagent Economy (no symbols needed) or Permanence (lasts longer). Without them, a lone player who needs one gets a single blessing, which saves a Symbol of Kings. Sealed & Blessed notices both talents from your own casts. Otherwise single blessings are only for players whose spec needs something else than the rest of their class, and come after it, because casting a Greater Blessing removes your own singles from that class. It has a key binding too. If you have no symbols, it uses single blessings, unless the Reagent Economy legacy talent makes Greater Blessings free.
+- **Aura:** green with your assigned aura on, yellow with a resistance aura on instead, red with none or another one. So you can switch to a resistance aura for one fight without being reassigned.
+- For blessings, red is missing, yellow is running out, green is fine. `~` means the time is an estimate. The seal is always green: judging uses it up, so its colour would say nothing.
 
 ## Textures and fonts
 
-Under Settings, Look you can pick any bar texture and font your other addons share through LibSharedMedia, such as those from ElvUI. The bar textures of EllesmereUI are listed too, as "Ellesmere: ...". If the addon a texture comes from is turned off, Blessed uses its own.
+Under Settings, Look you can pick any bar texture and font your other addons share through LibSharedMedia, such as those from ElvUI. The bar textures of EllesmereUI are listed too, as "Ellesmere: ...". If the addon a texture comes from is turned off, Sealed & Blessed uses its own.
 
 ## Limits set by the game
 
@@ -74,7 +75,7 @@ Under Settings, Look you can pick any bar texture and font your other addons sha
 
 ## Commands
 
-`/blessed` with `auto`, `bar`, `lock`, `settings`, `report` or `probe`. `probe` prints what works on your client, for bug reports.
+`/sb` with `auto`, `bar`, `lock`, `settings`, `report` or `probe`. `probe` prints what works on your client, for bug reports.
 
 ## Tests
 
@@ -83,3 +84,7 @@ Under Settings, Look you can pick any bar texture and font your other addons sha
 ## Libraries
 
 LibStub, CallbackHandler, ChatThrottleLib, LibSharedMedia and [LibPallyPowerSync](https://github.com/Langmans/LibPallyPowerSync-1.0) (MIT). No code or textures from PallyPower.
+
+## Licence
+
+[MIT](LICENSE). The libraries in `Libs` keep their own licences.
