@@ -5,7 +5,7 @@
 - **Tracking per player:** a class only turns green when everyone in it has the blessing they should get from you. Hover to see who is missing what.
 - **Aura colours:** green means your assigned aura is on. Yellow means you switched to a resistance aura (Shadow, Frost or Fire), so you can swap for one fight without being reassigned. Red means no aura, or the wrong main aura (Devotion, Retribution or Concentration).
 - **Auto-assign:** one click fills in every paladin. You can sort the preferred auras, seals and blessings for each spec.
-- **Campfire buffs:** Auto-assign gives players the blessings they don't already have from a campfire first. It assumes that everyone with a campfire buff has the same ones as you, so sit at the same fire as your group. You can turn it off.
+- **Campfire buffs:** Auto-assign gives players the blessings they don't already have from a campfire first. Due to recent changes to the game, you can't see which campfire buffs other players have, so it assumes that they have the same ones as you. Sit at the same fire as your group. You can turn it off.
 - **Next button:** keep clicking it to cast whatever is needed most, in the right order. You can bind it to a key, which also works with the bar hidden.
 - **Report:** writes the assignments to group chat. You choose whether it includes auras, seals and blessings.
 
