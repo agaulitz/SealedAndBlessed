@@ -1,7 +1,7 @@
 <Bindings>
-	<Binding name="CLICK SealedAndBlessedNext:LeftButton" header="SEALEDANDBLESSED" category="ADDONS">
+	<Binding name="CLICK SealedAndBlessedNext:LeftButton" category="BINDING_HEADER_SEALEDANDBLESSED">
 	</Binding>
-	<Binding name="SEALEDANDBLESSED_BOARD" category="ADDONS">
+	<Binding name="SEALEDANDBLESSED_BOARD" category="BINDING_HEADER_SEALEDANDBLESSED">
 		SealedAndBlessed_ToggleBoard()
 	</Binding>
 </Bindings>

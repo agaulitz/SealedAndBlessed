@@ -22,7 +22,7 @@ One row per paladin, and from left to right **aura, seal, blessings per class**.
 | Auto-assign | Auras, seals and blessings for everyone. The small arrow does just one of them. |
 | Free Assignment | Lets anyone in the group with the addon change *your* row. |
 | Clear | Empties every row you may change. |
-| Report | Writes the assignments to group chat. |
+| Report | Writes the assignments to group chat. Choose auras, seals and blessings under Settings, General. |
 
 The leader and raid assistants can change everyone. Everyone can change themselves. The same is checked for changes that come in from others.
 
@@ -59,13 +59,19 @@ Specs come from, in this order: what you set by hand, the player's own addon (Se
 For paladins. **Aura, seal, classes, next**, side by side or stacked (Settings, Bar).
 
 - **Class:** left-click casts the Greater Blessing, right-click the next single one that is due. Hover for the players; click one to bless only them. The button shows only the status colour; the time left is in the list you get on hover.
-- **Next:** whatever is most useful now. A class gets its Greater Blessing, even for one player if you have the legacy talent Reagent Economy (no symbols needed) or Permanence (lasts longer). Without them, a lone player who needs one gets a single blessing, which saves a Symbol of Kings. Sealed & Blessed notices both talents from your own casts. Otherwise single blessings are only for players whose spec needs something else than the rest of their class, and come after it, because casting a Greater Blessing removes your own singles from that class. It has a key binding too. If you have no symbols, it uses single blessings, unless the Reagent Economy legacy talent makes Greater Blessings free.
+- **Next:** whatever is most useful now. A class gets its Greater Blessing, even for one player if you have the legacy talent Reagent Economy (no symbols needed) or Permanence (lasts longer). Without them, a lone player who needs one gets a single blessing, which saves a Symbol of Kings. Sealed & Blessed notices both talents from your own casts. Otherwise single blessings are only for players whose spec needs something else than the rest of their class, and come after it, because casting a Greater Blessing removes your own singles from that class. Give it a key under Settings, Bar; the key also works while the bar is hidden. During a fight it keeps the spell and target it had at the start. If you have no symbols, it uses single blessings, unless the Reagent Economy legacy talent makes Greater Blessings free.
 - **Aura:** green with your assigned aura on, yellow with a resistance aura on instead, red with none or another one. So you can switch to a resistance aura for one fight without being reassigned.
 - For blessings, red is missing, yellow is running out, green is fine. `~` means the time is an estimate. The seal is always green: judging uses it up, so its colour would say nothing.
 
 ## Textures and fonts
 
-Under Settings, Look you can pick any bar texture and font your other addons share through LibSharedMedia, such as those from ElvUI. The bar textures of EllesmereUI are listed too, as "Ellesmere: ...". If the addon a texture comes from is turned off, Sealed & Blessed uses its own.
+Under Settings, General you can pick any bar texture and font your other addons share through LibSharedMedia, such as those from ElvUI. The bar textures of EllesmereUI are listed too, as "Ellesmere: ...". If the addon a texture comes from is turned off, Sealed & Blessed uses its own.
+
+### Campfire buffs
+
+A Lodestone gives a weaker Might, a Mana Well a weaker Wisdom and a Fish Bowl a weaker Kings, and none of them stacks with the blessing. So Auto-assign first gives a player the blessings on their list that the campfire doesn't cover. A holy paladin with Wisdom from the campfire gets Kings; with both, Wisdom.
+
+**This only works for campfire buffs you have too.** The game doesn't show you the others: if you have Wisdom from the campfire but not Might, only Wisdom counts for your group. It doesn't have to be from the same fire. A buff counts with 30 minutes or more left. It is looked at only when you click Auto-assign. Switch it off with **Count campfire buffs** under Settings, Auto-assign.
 
 ## Limits set by the game
 

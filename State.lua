@@ -386,8 +386,15 @@ function State:AutoAssign(what)
 	end
 
 	local members, unknown = {}, 0
+	if ns.db.countCamp then
+		ns.Camp:Update()
+	end
 	for _, member in ipairs(roster.members) do
-		members[#members + 1] = { name = member.name, class = member.class, list = ListFor("blessing", member) }
+		local list = ListFor("blessing", member)
+		if ns.db.countCamp then
+			list = Planner.CampOrder(list, ns.Camp:Covered(member))
+		end
+		members[#members + 1] = { name = member.name, class = member.class, list = list }
 		if not ns.Inspect:SpecOf(member) then
 			unknown = unknown + 1
 		end
@@ -453,18 +460,31 @@ end
 
 -- Report to chat ------------------------------------------------------------------------------
 
+-- The parts chosen in the settings, for example "auras, seals and blessings", or nil if there are none.
+function State:ReportParts()
+	local parts = {}
+	for _, part in ipairs({ { "reportAuras", "auras" }, { "reportSeals", "seals" }, { "reportBlessings", "blessings" } }) do
+		local key, name = unpack(part)
+		if ns.db[key] then
+			parts[#parts + 1] = name
+		end
+	end
+	local last = table.remove(parts)
+	return last and #parts > 0 and table.concat(parts, ", ") .. " and " .. last or last
+end
+
 function State:ReportLines()
-	local lines = {}
+	local lines, db = {}, ns.db
 	for _, row in ipairs(self:Sorted()) do
 		local parts = {}
-		if row.aura then
+		if row.aura and db.reportAuras then
 			parts[#parts + 1] = Data.auras[row.aura].label .. " Aura"
 		end
-		if row.seal then
+		if row.seal and db.reportSeals then
 			parts[#parts + 1] = ns.JudgementName(row.seal)
 		end
 		-- Classes with the same blessing go together.
-		for _, key in ipairs(Data.BLESSINGS) do
+		for _, key in ipairs(db.reportBlessings and Data.BLESSINGS or {}) do
 			local classes = {}
 			for _, class in ipairs(Data.CLASSES) do
 				if row.assign[class] == key and #ns.Roster:OfClass(class) > 0 then
@@ -476,7 +496,7 @@ function State:ReportLines()
 			end
 		end
 		local singles = {}
-		for player, key in pairs(row.singles) do
+		for player, key in pairs(db.reportBlessings and row.singles or {}) do
 			if ns.Roster.byName[player] then
 				singles[#singles + 1] = ns.FirstName(player) .. " " .. Data.blessings[key].label
 			end
@@ -492,6 +512,10 @@ function State:ReportLines()
 end
 
 function State:Report()
+	if not self:ReportParts() then
+		ns.Print("There is nothing to report. Choose what to write under Settings, General.")
+		return
+	end
 	local channel = ns.Sync.Channel()
 	local lines = self:ReportLines()
 	if not channel then

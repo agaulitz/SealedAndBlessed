@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Sealed & Blessed
 ## Notes: Assigns and tracks paladin auras, seals and blessings, by talent spec. Works with PallyPower users.
-## Version: 1.0.0
+## Version: 1.1.0
 ## X-License: MIT
 ## Category: Buffs & Debuffs
 ## IconTexture: Interface\AddOns\SealedAndBlessed\Media\Icon.tga
@@ -23,6 +23,7 @@ Roster.lua
 Inspect.lua
 Sync.lua
 Tracker.lua
+Camp.lua
 Skin.lua
 Bar.lua
 Board.lua

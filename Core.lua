@@ -3,7 +3,7 @@ local addonName, ns = ...
 local Data = ns.Data
 
 ns.addonName = addonName
-ns.version = "1.0.0"
+ns.version = "1.1.0"
 
 -- Saved settings --------------------------------------------------------------
 
@@ -31,6 +31,13 @@ ns.defaults = {
 	barClasses = true,
 	barNext = true,
 	warnMinutes = 5,
+
+	countCamp = true, -- Auto-assign goes by campfire buffs too
+
+	-- What Report writes.
+	reportAuras = true,
+	reportSeals = true,
+	reportBlessings = true,
 
 	colorGood = { 0.25, 0.60, 0.30 },
 	colorSoon = { 0.80, 0.65, 0.20 },
@@ -73,7 +80,7 @@ end
 -- Helpers -----------------------------------------------------------------------
 
 function ns.Print(message)
-	print("|cfff58cbaBlessed:|r " .. message)
+	print("|cfff58cbaSealed & Blessed:|r " .. message)
 end
 
 -- The game hides some values from addons in fights. Those can't be compared or used as keys.
@@ -243,4 +250,5 @@ end
 
 BINDING_HEADER_SEALEDANDBLESSED = "Sealed & Blessed"
 BINDING_NAME_SEALEDANDBLESSED_BOARD = "Open the board"
-_G["BINDING_NAME_CLICK SealedAndBlessedNext:LeftButton"] = "Cast the next blessing"
+ns.NEXT_BINDING = "CLICK SealedAndBlessedNext:LeftButton"
+_G["BINDING_NAME_" .. ns.NEXT_BINDING] = "Cast the next blessing"

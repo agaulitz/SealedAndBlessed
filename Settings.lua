@@ -173,6 +173,106 @@ local function ColorPicker(page, text, key, x, y)
 	end
 end
 
+-- Keys ---------------------------------------------------------------------------------------------------
+
+-- Gives a key to an action, instead of the ones it had. nil takes them away. The game keeps this with its
+-- own key bindings. Returns false if it doesn't allow it.
+function Settings.Bind(action, key)
+	if InCombatLockdown() then
+		ns.Print("The game doesn't allow changing keys in combat.")
+		return false
+	end
+	local context = C_KeyBindings.GetBindingContextForAction(action)
+	local before = { GetBindingKey(action, nil, context) }
+	local taken = key and GetBindingAction(key, false, context) or ""
+	for _, old in ipairs(before) do
+		SetBinding(old, nil, context)
+	end
+	if key and not SetBinding(key, action, context) then
+		for _, old in ipairs(before) do
+			SetBinding(old, action, context)
+		end
+		ns.Print(("The game doesn't allow the key %s."):format(GetBindingText(key)))
+		return false
+	end
+	SaveBindings(GetCurrentBindingSet())
+	if taken ~= "" and taken ~= action then
+		ns.Print(("%s is no longer used for: %s."):format(GetBindingText(key), GetBindingName(taken)))
+	end
+	return true
+end
+
+local listening -- the key button that waits for a key
+
+local function KeyButton(page, action, x, y, width)
+	local button
+	local function Stop()
+		if listening == button then
+			listening = nil
+			button:EnableKeyboard(false)
+			button:EnableMouseWheel(false)
+		end
+		local key = GetBindingKey(action, nil, C_KeyBindings.GetBindingContextForAction(action))
+		button.text:SetText(key and GetBindingText(key) or "None")
+		Skin.SetStatus(button, nil)
+	end
+	local function Take(key)
+		if not IsKeyPressIgnoredForBinding(key) then
+			Settings.Bind(action, CreateKeyChordStringUsingMetaKeyState(key))
+			Stop()
+		end
+	end
+	button = Skin.Button(page, "", width, function(_, mouse)
+		if mouse == "RightButton" then
+			Settings.Bind(action, nil)
+			Stop()
+		elseif mouse ~= "LeftButton" then
+			if listening then
+				Take(GetConvertedKeyOrButton(mouse))
+			end
+		elseif listening then
+			Stop()
+		elseif InCombatLockdown() then
+			ns.Print("The game doesn't allow changing keys in combat.")
+		else
+			listening = button
+			button:EnableKeyboard(true)
+			button:EnableMouseWheel(true)
+			button.text:SetText("Press a key")
+			Skin.SetStatus(button, "soon")
+		end
+	end)
+	button:SetPoint("TOPLEFT", x, y)
+	button:SetScript("OnKeyDown", function(_, key)
+		if key == "ESCAPE" then
+			Stop()
+		else
+			Take(key)
+		end
+	end)
+	button:SetScript("OnMouseWheel", function(_, delta)
+		Take(delta > 0 and "MOUSEWHEELUP" or "MOUSEWHEELDOWN")
+	end)
+	button:EnableKeyboard(false)
+	button:EnableMouseWheel(false)
+	-- It must not swallow keys once it is out of sight or a fight starts.
+	button:SetScript("OnHide", Stop)
+	button.Stop = Stop
+	Skin.Tooltip(button, function(tooltip)
+		tooltip:AddLine("Key for Next")
+		tooltip:AddLine("Click, then press a key, a mouse button or turn the wheel. Escape: cancel, right-click: no key.", 0.8, 0.8, 0.8, true)
+		tooltip:AddLine("Works with the bar hidden too.", 0.8, 0.8, 0.8)
+	end)
+	refreshers[#refreshers + 1] = Stop
+	return button
+end
+
+ns.On("PLAYER_REGEN_DISABLED", function()
+	if listening then
+		listening.Stop()
+	end
+end)
+
 -- Pages ----------------------------------------------------------------------------------------------------
 
 local function BarPage(page)
@@ -195,10 +295,13 @@ local function BarPage(page)
 	Slider(page, "Spacing", "barSpacing", 0, 12, 1, 0, -174, HALF)
 	Slider(page, "Scale", "barScale", 0.6, 2, 0.05, RIGHT, -174, HALF, "%.2f")
 	Slider(page, "Yellow below this many minutes", "warnMinutes", 1, 30, 1, 0, -212, INNER)
-	page.height = 240
+
+	Label(page, "Key for Next", 0, -254)
+	KeyButton(page, ns.NEXT_BINDING, RIGHT, -249, HALF)
+	page.height = 271
 end
 
-local function LookPage(page)
+local function GeneralPage(page)
 	MediaPicker(page, "Texture", "texture", Skin.Textures, 0, 0)
 	MediaPicker(page, "Font", "font", Skin.Fonts, RIGHT, 0)
 	Slider(page, "Font size", "fontSize", 8, 18, 1, 0, -50, HALF)
@@ -212,8 +315,13 @@ local function LookPage(page)
 	ColorPicker(page, "Missing", "colorMissing", 0, -170)
 	ColorPicker(page, "Background", "colorBack", RIGHT, -170)
 
-	Check(page, "Minimap button", "minimap", 0, -200, INNER, function() ns.Board.PlaceMinimapButton() end)
-	page.height = 218
+	Heading(page, "Report writes", 0, -200)
+	Check(page, "Auras", "reportAuras", 0, -218, THIRD - 4)
+	Check(page, "Seals", "reportSeals", THIRD, -218, THIRD - 4)
+	Check(page, "Blessings", "reportBlessings", 2 * THIRD, -218, THIRD - 4)
+
+	Check(page, "Minimap button", "minimap", 0, -248, INNER, function() ns.Board.PlaceMinimapButton() end)
+	page.height = 266
 end
 
 local KINDS = {
@@ -346,6 +454,13 @@ local function ListPage(page)
 	reset:SetPoint("BOTTOMRIGHT", 0, 0)
 	Skin.Tooltip(reset, function(tooltip) tooltip:AddLine("Puts this class's lists back to the defaults.") end)
 
+	local camp = Check(page, "Count campfire buffs", "countCamp", 0, 0, INNER)
+	Skin.Tooltip(camp, function(tooltip)
+		tooltip:AddLine("Count campfire buffs")
+		tooltip:AddLine("Lodestone is like Might, Mana Well like Wisdom and Fish Bowl like Kings. Auto-assign gives a player what the campfire doesn't, first.", 0.8, 0.8, 0.8, true)
+		tooltip:AddLine("Only works for campfire buffs you have too, as the game doesn't show you the others. They count with 30 minutes or more left.", 0.8, 0.8, 0.8, true)
+	end)
+
 	-- Ends at the button and takes a second line if it has to, so a large font can't run into it.
 	local note = Heading(page, "Best first. Click: forward, right-click: on/off.", 0, 0)
 	note:ClearAllPoints()
@@ -378,7 +493,9 @@ local function ListPage(page)
 				y = y - 8
 			end
 		end
-		page.height = -y + 4 + reset:GetHeight()
+		camp:ClearAllPoints()
+		camp:SetPoint("TOPLEFT", 0, y)
+		page.height = -y + 18 + 10 + reset:GetHeight()
 	end
 end
 
@@ -395,7 +512,7 @@ local function Create()
 	window = Skin.Window("SealedAndBlessedSettings", "Sealed & Blessed settings", "settingsPosition")
 	window:SetSize(INNER + 2 * MARGIN, 300)
 	local x = MARGIN
-	for _, tab in ipairs({ { "Bar", BarPage }, { "Look", LookPage }, { "Auto-assign", ListPage } }) do
+	for _, tab in ipairs({ { "Bar", BarPage }, { "General", GeneralPage }, { "Auto-assign", ListPage } }) do
 		local name, build = tab[1], tab[2]
 		local button = Skin.Button(window, name, THIRD - 4, function() Open(name) end)
 		button:SetPoint("TOPLEFT", x, -32)

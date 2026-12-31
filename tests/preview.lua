@@ -86,7 +86,7 @@ C.env.SealedAndBlessedClassDRUID.rows._shown = true
 html[#html + 1] = "<br>" .. Preview(C.env.SealedAndBlessedBar) .. "<div style='height:100px'></div>"
 C.env.SlashCmdList.SEALEDANDBLESSED("settings")
 local settings = C.env.SealedAndBlessedSettings
-for _, tab in ipairs({ "Bar", "Look", "Auto-assign" }) do
+for _, tab in ipairs({ "Bar", "General", "Auto-assign" }) do
 	for _, child in ipairs(settings._children) do if child.text and child.text._text == tab then C.Click(child) end end
 	html[#html + 1] = Preview(settings)
 end

@@ -49,6 +49,19 @@ local function Reachable(list, paladins)
 	return wanted
 end
 
+-- A member's list with what the campfire already gives them moved to the end.
+function Planner.CampOrder(list, covered)
+	local order = {}
+	for _, last in ipairs({ false, true }) do
+		for _, key in ipairs(list) do
+			if (covered[key] or false) == last then
+				order[#order + 1] = key
+			end
+		end
+	end
+	return order
+end
+
 -- Who gives each wanted blessing when the class row is "row" (paladin index -> key). Returns the
 -- number of single blessings needed, how good the ranks are, and paladin index -> key.
 local function Serve(wanted, row, paladins, strength)

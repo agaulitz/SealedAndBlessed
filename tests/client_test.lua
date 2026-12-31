@@ -604,7 +604,7 @@ T.test("the settings window is as high as the open page", function()
 		end
 		return window._h
 	end
-	local bar, look, lists = Height("Bar"), Height("Look"), Height("Auto-assign")
+	local bar, look, lists = Height("Bar"), Height("General"), Height("Auto-assign")
 	assert(bar ~= look and lists > bar, table.concat({ bar, look, lists }, " "))
 	-- A warrior has no aura and seal lists.
 	for _, page in ipairs(window._children) do
@@ -682,4 +682,309 @@ T.test("the version is the same in the TOC and the code", function()
 		if version then return T.eq(ns.version, version) end
 	end
 	error("no version in the TOC")
+end)
+
+-- Finds a control in the settings by its text, on the open page or as a tab.
+local function Control(C, text)
+	local function Search(frame)
+		for _, child in ipairs(frame._children) do
+			if child._kind == "Button" and child._scripts.OnClick then
+				for _, part in ipairs({ child, unpack(child._children) }) do
+					if part._text == text then return child end
+				end
+			end
+			local found = child._shown and Search(child)
+			if found then return found end
+		end
+	end
+	return assert(Search(C.env.SealedAndBlessedSettings), "no control " .. text)
+end
+
+T.test("Report writes the parts chosen in the settings, and nothing if there are none", function()
+	local C, ns = Assigned()
+	C.env.SlashCmdList.SEALEDANDBLESSED("settings")
+	C.Click(Control(C, "General"))
+	for mask = 0, 7 do
+		local wanted = {}
+		for i, name in ipairs({ "Auras", "Seals", "Blessings" }) do
+			wanted[name] = math.floor(mask / 2 ^ (i - 1)) % 2 == 1
+			if ns.db["report" .. name] ~= wanted[name] then C.Click(Control(C, name)) end
+			T.eq(ns.db["report" .. name], wanted[name], name)
+		end
+		C.chat, C.printed = {}, {}
+		ns.State:Report()
+		local text = table.concat(C.chat, "\n")
+		T.eq(text:find("Retribution Aura", 1, true) ~= nil, wanted.Auras, mask .. " auras")
+		T.eq(text:find("Judgement of", 1, true) ~= nil, wanted.Seals, mask .. " seals")
+		T.eq(text:find("Kings: ", 1, true) ~= nil, wanted.Blessings, mask .. " blessings")
+		T.eq(text:find("single: ", 1, true) ~= nil, wanted.Blessings, mask .. " singles")
+		T.eq(#C.chat, mask == 0 and 0 or 3, mask .. " lines")
+		T.eq(#C.printed, mask == 0 and 1 or 0, mask .. " told")
+	end
+	T.eq(ns.State:ReportParts(), "auras, seals and blessings")
+	ns.db.reportSeals = false
+	T.eq(ns.State:ReportParts(), "auras and blessings")
+	ns.db.reportAuras = false
+	T.eq(ns.State:ReportParts(), "blessings")
+end)
+
+local NEXT = "CLICK SealedAndBlessedNext:LeftButton"
+
+T.test("the key for Next is set, replaced and removed in the settings", function()
+	local C, ns = Raid()
+	C.bound = { F = "JUMP", G = "SIT" }
+	C.env.SlashCmdList.SEALEDANDBLESSED("settings")
+	local button = Control(C, "None")
+	local function Press(key) button._scripts.OnKeyDown(button, key) end
+	C.Click(button)
+	T.eq(button.text._text, "Press a key")
+	Press("LSHIFT")
+	T.eq(button.text._text, "Press a key", "a modifier alone")
+	Press("F")
+	T.eq(C.bound.F, NEXT)
+	T.eq(button.text._text, "F")
+	assert(C.printed[#C.printed]:find("F is no longer used for: Name of JUMP", 1, true), C.printed[#C.printed])
+	-- Another key takes its place.
+	C.Click(button)
+	C.shift = true
+	button._scripts.OnMouseWheel(button, 1)
+	C.shift = false
+	T.eq(C.bound["SHIFT-MOUSEWHEELUP"], NEXT)
+	T.eq(C.bound.F, nil, "the old key")
+	-- An extra mouse button counts only while it waits.
+	C.Click(button, "Button4")
+	T.eq(C.bound.BUTTON4, nil)
+	C.Click(button)
+	C.Click(button, "Button4")
+	T.eq(C.bound.BUTTON4, NEXT)
+	-- Escape and a second click change nothing.
+	C.Click(button) Press("ESCAPE")
+	T.eq(button.text._text, "BUTTON4")
+	C.Click(button) C.Click(button)
+	T.eq(button.text._text, "BUTTON4")
+	-- A key the game refuses leaves the one there was.
+	C.Click(button) Press("FORBIDDEN")
+	T.eq(C.bound.BUTTON4, NEXT)
+	C.Click(button, "RightButton")
+	T.eq(T.count(C.bound), 1, "only SIT is left")
+	T.eq(button.text._text, "None")
+	T.eq(C.savedBindings, 4)
+end)
+
+T.test("no key can be set in combat, and a fight ends the wait", function()
+	local C = Raid()
+	C.env.SlashCmdList.SEALEDANDBLESSED("settings")
+	local button = Control(C, "None")
+	C.Click(button)
+	C.combat = true
+	C.Fire("PLAYER_REGEN_DISABLED")
+	T.eq(button.text._text, "None")
+	C.Click(button)
+	T.eq(button.text._text, "None")
+	C.Click(button, "RightButton")
+	T.eq(C.savedBindings, 0)
+end)
+
+T.test("Next has the right spell with the bar or the button hidden", function()
+	for _, option in ipairs({ "barShown", "barNext" }) do
+		local C, ns, nextButton = MightDuty()
+		C.bound.F = NEXT
+		ns.db[option] = false
+		ns.QueueUpdate()
+		C.Run(1)
+		T.eq(nextButton._attr.spell, 25916, option)
+		C.Cast(25916, 3) C.Cast(25916, 7)
+		C.Run(2)
+		T.eq(nextButton._attr.spell, 25290, option .. ": the singles follow")
+		-- Someone walks out of range, which no event tells.
+		local unit = nextButton._attr.unit
+		C.Unit(unit).far = true
+		C.Run(2)
+		assert(nextButton._attr.unit ~= unit, option .. ": still on the one out of range")
+	end
+end)
+
+T.test("chat messages carry the addon's name", function()
+	local C, ns = Raid()
+	ns.Print("hello")
+	T.eq(C.printed[#C.printed], "|cfff58cbaSealed & Blessed:|r hello")
+end)
+
+
+local function Order(list) return table.concat(list, ",") end
+
+-- Alone with one player of a spec, so there is one paladin to give one blessing.
+local function OnePaladin(class, points)
+	local C = Mock.New({ units = { { first = "Me", class = "PALADIN", points = { 0, 0, 51 } }, { first = "You", class = class, points = points } }, spells = ALL })
+	local ns = C.Load()
+	C.Run(20)
+	ns.db.skip = { You = true } -- a paladin gives nothing here
+	return C, ns
+end
+local function Given(C, ns)
+	ns.State:AutoAssign("blessings")
+	C.Run(1)
+	return (ns.State:BlessingFor(ns.State.own, ns.Roster.byName.You))
+end
+
+T.test("campfire: what it gives comes last, the user's four examples", function()
+	for _, case in ipairs({
+		{ "PALADIN", { 51, 0, 0 }, "wisdom", { "wisdom" }, "kings" },
+		{ "PALADIN", { 51, 0, 0 }, "wisdom", { "wisdom", "kings" }, "wisdom" },
+		{ "SHAMAN", { 0, 51, 0 }, "kings", { "kings", "might", "wisdom" }, "kings" },
+		{ "SHAMAN", { 0, 51, 0 }, "kings", { "kings", "wisdom" }, "might" },
+	}) do
+		local C, ns = OnePaladin(case[1], case[2])
+		T.eq(Given(C, ns), case[3], "without a campfire")
+		C.Sit(1, 5, 60, unpack(case[4]))
+		C.Sit(2, 0, 60, unpack(case[4]))
+		T.eq(Given(C, ns), case[5], Order(case[4]))
+		ns.db.countCamp = false
+		T.eq(Given(C, ns), case[3], "switched off")
+	end
+end)
+
+T.test("campfire: blessing over it changes nothing, for every spec and every mix", function()
+	local checked = 0
+	for class, specs in pairs({ PALADIN = 3, SHAMAN = 3, DRUID = 3, WARRIOR = 3, HUNTER = 3, PRIEST = 3, MAGE = 3, WARLOCK = 3, ROGUE = 3 }) do
+		for spec = 1, specs do
+			local points = { 0, 0, 0 }
+			points[spec] = 51
+			local C, ns = OnePaladin(class, points)
+			local plain = Given(C, ns)
+			for mask = 0, 7 do
+				local camp = {}
+				for i, key in ipairs(ns.Data.BLESSINGS) do
+					if math.floor(mask / 2 ^ (i - 1)) % 2 == 1 then camp[#camp + 1] = key end
+				end
+				C.units[1].auras, C.units[2].auras = {}, {}
+				C.Sit(1, 0, 60, unpack(camp))
+				C.Sit(2, 0, 60, unpack(camp))
+				ns.db.countCamp = false
+				T.eq(Given(C, ns), plain, class .. spec .. " " .. Order(camp) .. ", switched off")
+				ns.db.countCamp = true
+				local first = Given(C, ns)
+				local greater = ns.Data.blessings[first].greater
+				C.Cast(greater[#greater][1], 2)
+				C.Run(1)
+				local what = class .. spec .. " " .. Order(camp)
+				T.eq(Given(C, ns), first, what .. ", blessed")
+				T.eq(ns.Tracker:Status(ns.Roster.byName.You, first), "good", what)
+				-- And after a /reload.
+				local D = Mock.New({ units = C.units, spells = ALL, saved = { C.env.SealedAndBlessedDB, C.env.SealedAndBlessedCharDB } })
+				D.now = C.now
+				local again = D.Load()
+				T.eq(Given(D, again), first, what .. ", after a reload")
+				checked = checked + 1
+			end
+		end
+	end
+	T.eq(checked, 27 * 8)
+end)
+
+T.test("campfire: what the game lists counts, with enough time left, and as last seen", function()
+	local C, ns = OnePaladin("PALADIN", { 51, 0, 0 })
+	C.Sit(2, 0, 60, "wisdom")
+	T.eq(Given(C, ns), "wisdom", "you have none")
+	C.Sit(1, 0, 60, "wisdom")
+	T.eq(Given(C, ns), "kings")
+	C.Sit(2, 20, 60, "wisdom")
+	T.eq(Given(C, ns), "kings", "20 minutes before you")
+	C.Sit(2, 1, 60, "wisdom") C.Sit(1, 62, 121, "wisdom")
+	T.eq(Given(C, ns), "kings", "an hour after you")
+	C.Sit(1, 100, 121, "wisdom")
+	T.eq(Given(C, ns), "kings", "yours is nearly over")
+	C.Sit(2, 31, 60, "wisdom") C.Sit(1, 31, 60, "wisdom")
+	T.eq(Given(C, ns), "wisdom", "29 minutes left")
+	-- What was seen before the fight stands until it runs out.
+	C.Sit(2, 0, 60, "wisdom") C.Sit(1, 0, 60, "wisdom")
+	T.eq(Given(C, ns), "kings")
+	C.secret = true
+	T.eq(Given(C, ns), "kings", "hidden")
+	C.Run(31 * 60)
+	T.eq(Given(C, ns), "wisdom", "hidden, too old")
+	-- The names of the features may not be loaded yet.
+	C.secret, C.noItemNames = false, true
+	C.Sit(2, 0, 60, "wisdom") C.Sit(1, 0, 60, "wisdom")
+	T.eq(Given(C, ns), "kings", "by the built-in name")
+	assert(C.requested, "names asked for")
+end)
+
+T.test("campfire: half a class gets singles, and three paladins still give everything", function()
+	local C, ns = Raid()
+	C.Run(60)
+	-- Both restoration druids want Wisdom, then Kings. One of them sat at the fire.
+	for _, index in ipairs({ 1, 5 }) do C.Sit(index, 0, 60, "wisdom") end
+	local rea, roy = ns.Roster.byName["Rea Leaf"], ns.Roster.byName["Roy Leaf"]
+	ns.db.skip = { ["Bo Stone"] = true }
+	ns.State:AutoAssign("blessings")
+	T.eq(ns.State:BlessingFor(ns.State.own, rea), "kings")
+	T.eq(ns.State:BlessingFor(ns.State.own, roy), "wisdom")
+	ns.db.skip = nil
+	ns.State:AutoAssign("blessings")
+	for _, member in ipairs({ rea, roy }) do
+		local wanted = ns.State:WantedBy(member)
+		assert(wanted.wisdom and wanted.kings, "two paladins give both")
+	end
+	T.eq(ns.Camp:Count(), 2)
+end)
+
+T.test("campfire: tooltips say what counts", function()
+	local C, ns = MightDuty()
+	C.Sit(1, 2, 60, "might", "kings") C.Sit(3, 0, 60, "might", "kings") C.Sit(4, 30, 60, "might")
+	local function Row(name)
+		for _, row in ipairs(C.env.SealedAndBlessedClassDRUID.rows) do
+			if row.member and row.member.name == name then return C.Hover(row) end
+		end
+	end
+	assert(Row("Fay Claw"):find("Campfire, 60m: Might, Kings", 1, true), Row("Fay Claw"))
+	assert(Row("Fin Claw"):find("Campfire, 30m: Might, Kings", 1, true), Row("Fin Claw"))
+	assert(not Row("Rea Leaf"):find("Campfire", 1, true))
+	local mine = table.remove(C.units[1].auras)
+	T.eq(mine.spellId, 1229741)
+	assert(Row("Fay Claw"):find("Campfire, 60m", 1, true) and not Row("Fay Claw"):find("60m:", 1, true), Row("Fay Claw"))
+	T.eq(ns.Camp:Count(), 0, "you have none")
+	table.insert(C.units[1].auras, mine)
+	ns.db.countCamp = false
+	assert(not Row("Fay Claw"):find("Campfire", 1, true), "switched off")
+	ns.db.countCamp = true
+	C.env.SlashCmdList.SEALEDANDBLESSED("")
+	local text
+	for _, frame in ipairs(C.frames) do
+		if frame.text and frame.text._text == "Auto-assign" then text = C.Hover(frame) break end
+	end
+	assert(text:find("Campfire buffs count for 3 players", 1, true), text)
+	C.env.SlashCmdList.SEALEDANDBLESSED("probe")
+	local log = table.concat(C.env.SealedAndBlessedDB.probe or C.printed, "\n")
+	assert(table.concat(C.printed, "\n"):find("Campfire, 58m: Might, Kings, lasts 60m", 1, true), log)
+	assert(table.concat(C.printed, "\n"):find("'s campfire buff: Campfire, 60m: Might, Kings, lasts 60m", 1, true), log)
+end)
+
+T.test("campfire: switched off in the settings, everything is assigned as without one", function()
+	local function Rows(C, ns)
+		ns.State:AutoAssign()
+		local out = {}
+		for _, row in ipairs(ns.State:Sorted()) do
+			out[#out + 1] = row.name .. (row.aura or "-") .. (row.seal or "-")
+			for _, class in ipairs(ns.Data.CLASSES) do out[#out + 1] = row.assign[class] or "-" end
+			for _, member in ipairs(ns.Roster.members) do out[#out + 1] = row.singles[member.name] or "." end
+		end
+		return table.concat(out, " ")
+	end
+	local C, ns = Raid()
+	C.Run(60)
+	ns.db.skip = { ["Bo Stone"] = true }
+	local before = Rows(C, ns)
+	for index = 1, 9 do C.Sit(index, 0, 60, "kings", "wisdom") end
+	assert(Rows(C, ns) ~= before, "it counts while on")
+	C.env.SlashCmdList.SEALEDANDBLESSED("settings")
+	C.Click(Control(C, "Auto-assign"))
+	C.Click(Control(C, "Count campfire buffs"))
+	T.eq(ns.db.countCamp, false)
+	T.eq(Rows(C, ns), before)
+	for _, frame in ipairs(C.frames) do
+		if frame.text and frame.text._text == "Auto-assign" and frame._w == 96 then
+			assert(not C.Hover(frame):find("Campfire", 1, true), "the button doesn't mention it")
+		end
+	end
 end)

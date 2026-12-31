@@ -40,6 +40,14 @@ Data.SYMBOL_OF_KINGS = 21177
 -- A blessing can be cast on a target at most this many levels below the rank's own level.
 Data.RANK_LEVEL_GAP = 10
 
+-- The campfire buff, and its features that give a weaker version of a blessing. They don't stack with it.
+Data.CAMP_BENEFITS = 1229741
+Data.campFeatures = {
+	might = { name = "Lodestone", item = 279960 },
+	wisdom = { name = "Mana Well", item = 279956 },
+	kings = { name = "Fish Bowl", item = 279967 },
+}
+
 -- Auras --------------------------------------------------------------------
 
 Data.AURAS = { "devotion", "retribution", "concentration", "shadow", "frost", "fire" }

@@ -239,6 +239,30 @@ function Mock.New(options)
 	env.ClearInspectPlayer = function() C.inspected = nil end
 	env.Ambiguate = function(name) return (name:gsub("%-Realm$", "")) end
 
+	-- Key bindings. bound: key -> action; savedBindings counts the saves.
+	C.bound, C.savedBindings = {}, 0
+	env.C_KeyBindings = { GetBindingContextForAction = function() return nil end }
+	env.GetBindingKey = function(action)
+		local keys = {}
+		for key, other in pairs(C.bound) do if other == action then keys[#keys + 1] = key end end
+		table.sort(keys)
+		return unpack(keys)
+	end
+	env.GetBindingAction = function(key) return C.bound[key] or "" end
+	env.SetBinding = function(key, action)
+		assert(not C.combat, "SetBinding in combat")
+		if key == "FORBIDDEN" then return false end
+		C.bound[key] = action
+		return true
+	end
+	env.SaveBindings = function(set) assert(set) C.savedBindings = C.savedBindings + 1 end
+	env.GetCurrentBindingSet = function() return 1 end
+	env.GetBindingText = function(key) return key end
+	env.GetBindingName = function(action) return "Name of " .. action end
+	env.GetConvertedKeyOrButton = function(key) return ({ LeftButton = "BUTTON1", RightButton = "BUTTON2", MiddleButton = "BUTTON3" })[key] or key:upper() end
+	env.IsKeyPressIgnoredForBinding = function(key) return key:match("SHIFT$") ~= nil or key:match("CTRL$") ~= nil or key == "UNKNOWN" end
+	env.CreateKeyChordStringUsingMetaKeyState = function(key) return (C.shift and "SHIFT-" or "") .. key end
+
 	env.C_AddOns = { IsAddOnLoaded = function(name) return C.addons[name] or false end,
 		DisableAddOn = function(name) C.disabled = name end }
 	env.C_ChatInfo = {
@@ -270,7 +294,33 @@ function Mock.New(options)
 		end,
 	}
 	env.C_UIFileAsset = setmetatable({}, { __index = function() return function() return true end end })
-	env.C_Item = { GetItemCount = function() return C.symbols end }
+	env.C_Item = { GetItemCount = function() return C.symbols end, RequestLoadItemDataByID = function() C.requested = true end,
+		GetItemNameByID = function(id) if not C.noItemNames then return "Item" .. id end end }
+	-- The campfire buff's text has a line for each feature that YOU have, whoever's buff it is. The number
+	-- is 0 while that player has the blessing.
+	local TEXT = { might = "%s: Melee Attack Power increased by %d.", wisdom = "%s: Restores %d Mana every 5 seconds.", kings = "%s: All stats increased by %d%%." }
+	local function CampOf(unit) for _, aura in ipairs(unit.auras) do if aura.camp then return aura end end end
+	function C.Sit(index, ago, minutes, ...)
+		local unit = C.units[index]
+		for i = #unit.auras, 1, -1 do if unit.auras[i].camp then table.remove(unit.auras, i) end end
+		table.insert(unit.auras, { spellId = 1229741, auraInstanceID = 700 + index, duration = minutes * 60, expirationTime = C.now + (minutes - ago) * 60, camp = { ... } })
+	end
+	env.C_TooltipInfo = { GetUnitAuraByAuraInstanceID = function(token, id)
+		if C.secret then return SECRET end
+		local unit, mine = Unit(token), CampOf(C.units[1])
+		local theirs = CampOf(unit)
+		assert(theirs and theirs.auraInstanceID == id, "no such aura")
+		local text = "Gained the following camp benefits:\n\n"
+		for _, key in ipairs(mine and mine.camp or {}) do
+			local value = 9
+			for _, aura in ipairs(unit.auras) do
+				local info = C.ns.Data.blessingBySpell[aura.spellId]
+				if info and info.key == key then value = 0 end
+			end
+			text = text .. TEXT[key]:format(C.noItemNames and C.ns.Data.campFeatures[key].name or "Item" .. C.ns.Data.campFeatures[key].item, value) .. "\n"
+		end
+		return { lines = { { leftText = "Camp Benefits" }, { leftText = text }, { leftText = "Cast by Fish Bowl 9" } } }
+	end }
 	env.C_Spell = {
 		GetSpellName = function(id) return "Spell" .. id end,
 		GetSpellTexture = function(id) return id end,

@@ -30,7 +30,7 @@ T.test("on joining: asks, and tells about itself in PallyPower's format", functi
 	Has(sent, "ASELF 1010nnnnnnnnnn@0")
 	Has(sent, "FREEASSIGN NO | SYMCOUNT 20 | COOLDOWNS:n:n:n:n")
 	Has(C.Texts("BLESSED1"), "R")
-	Has(C.Texts("BLESSED1"), "H;1.0.0;11559;wisdom,crusader;-")
+	Has(C.Texts("BLESSED1"), "H;1.1.0;11559;wisdom,crusader;-")
 end)
 
 T.test("a PallyPower leader assigns you", function()

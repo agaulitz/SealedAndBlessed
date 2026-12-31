@@ -67,6 +67,21 @@ function Probe:Run()
 	local ok, secret = pcall(C_Secrets.ShouldSpellAuraBeSecret, Data.blessings.kings.greater[1][1])
 	Answer("Blessings readable now", ok and not secret)
 
+	-- Campfire buffs.
+	local others = 0
+	for _, member in ipairs(ns.Roster.members) do
+		local fine, camp = pcall(C_UnitAuras.GetUnitAuraBySpellID, member.unit, Data.CAMP_BENEFITS)
+		if fine and ns.Readable(camp) then
+			others = others + (member.isMe and 0 or 1)
+			if member.isMe or others <= 3 then
+				Answer(member.isMe and "Your campfire buff" or ns.ClassName(member.class) .. "'s campfire buff",
+					ns.Readable(camp.duration) and camp.duration > 0, ("%s, lasts %s"):format(
+					ns.Camp:Describe(member) or "not read", ns.Readable(camp.duration) and ns.FormatTime(camp.duration) or "hidden"))
+			end
+		end
+	end
+	Answer("Campfires that count", nil, ("%d players in all, %d others have a campfire buff"):format(ns.Camp:Count(), others))
+
 	-- Messages
 	local _, prefix = pcall(C_ChatInfo.IsAddonMessagePrefixRegistered, ns.Sync.PREFIX)
 	Answer("Message prefix", prefix == true)

@@ -83,6 +83,10 @@ local function CreateRow(rows, index)
 		tooltip:AddLine(member.name, ns.ClassColor(member.class))
 		local spec, source = ns.Inspect:Describe(member)
 		tooltip:AddLine(source and spec .. ", " .. source or spec, 0.7, 0.7, 0.7)
+		local camp = ns.db.countCamp and ns.Camp:Describe(member)
+		if camp then
+			tooltip:AddLine(camp, 0.7, 0.7, 0.7)
+		end
 		for key, paladin in pairs(ns.State:WantedBy(member)) do
 			local status, left, estimate = ns.Tracker:Status(member, key)
 			tooltip:AddDoubleLine(
@@ -366,7 +370,7 @@ function Bar:Create()
 	ns.AddScreen(function() Bar:Refresh() end)
 	-- Times run down and people walk in and out of range.
 	C_Timer.NewTicker(1, function()
-		if frame:IsShown() then
+		if frame:IsShown() or GetBindingKey(ns.NEXT_BINDING) then
 			ns.Roster:ReadStates()
 			Bar:Refresh()
 		end
@@ -417,6 +421,10 @@ function Bar:Setup()
 	end
 	setupPending = false
 	local db, own = ns.db, ns.State.own
+	-- Next has its spell also while it can't be seen, for its key.
+	local cast = ns.Tracker:Next(states)
+	self.nextCast = cast
+	SetCast(nextButton, "", cast and "spell" or nil, cast and cast.spell, cast and cast.member.unit)
 	if not ShouldShow() then
 		frame:Hide()
 		return
@@ -453,9 +461,6 @@ function Bar:Setup()
 		end
 	end
 
-	local cast = ns.Tracker:Next(states)
-	self.nextCast = cast
-	SetCast(nextButton, "", cast and "spell" or nil, cast and cast.spell, cast and cast.member.unit)
 	Use(nextButton, db.barNext)
 
 	-- Side by side or stacked, from the handle on.

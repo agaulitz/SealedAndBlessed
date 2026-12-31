@@ -223,9 +223,9 @@ Page("board", "The board", "Aura, seal and blessings for every paladin, planned 
 -- The settings, one window per page
 env.SlashCmdList.SEALEDANDBLESSED("settings")
 local settings, windows, x = env.SealedAndBlessedSettings, {}, 62
-for _, tab in ipairs({ "Bar", "Look", "Auto-assign" }) do
+for _, tab in ipairs({ "Bar", "General", "Auto-assign" }) do
 	for _, child in ipairs(settings._children) do if child.text and child.text._text == tab then C.Click(child) end end
-	windows[#windows + 1] = Window(settings, x, 180, 1.4)
+	windows[#windows + 1] = Window(settings, x, 152, 1.4)
 	x = x + settings._w * 1.4 + 24
 end
 Page("settings", "Make it match your UI", "Textures and fonts from ElvUI, EllesmereUI and LibSharedMedia. Sort the preferred buffs for every spec.", table.concat(windows))

@@ -426,6 +426,10 @@ local function CreateFooter()
 	Skin.Tooltip(auto, function(tooltip)
 		tooltip:AddLine("Auto-assign")
 		tooltip:AddLine("Gives everyone auras, seals and blessings by their talent spec.", 0.8, 0.8, 0.8, true)
+		local count = ns.db.countCamp and ns.Camp:Count() or 0
+		if count > 0 then
+			tooltip:AddLine(("Campfire buffs count for %d %s."):format(count, count == 1 and "player" or "players"), 0.8, 0.8, 0.8, true)
+		end
 	end)
 	Add(Skin.Button(footer, "v", 20, function(self)
 		MenuUtil.CreateContextMenu(self, function(_, root)
@@ -447,7 +451,8 @@ local function CreateFooter()
 	local report = Add(Skin.Button(footer, "Report", 60, function() ns.State:Report() end))
 	Skin.Tooltip(report, function(tooltip)
 		tooltip:AddLine("Report")
-		tooltip:AddLine("Writes the assignments to group chat.", 0.8, 0.8, 0.8)
+		local parts = ns.State:ReportParts()
+		tooltip:AddLine(parts and "Writes the " .. parts .. " to group chat." or "Nothing is chosen in the settings.", 0.8, 0.8, 0.8)
 	end)
 	Add(Skin.Button(footer, "Settings", 70, function() ns.Settings:Toggle() end))
 end
