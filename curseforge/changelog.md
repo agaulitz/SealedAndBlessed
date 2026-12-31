@@ -2,7 +2,7 @@
 
 **New**
 
-- **Campfire buffs in Auto-assign:** players first get the blessings that the campfire doesn't already give them. For example, a healer with a Mana Well buff gets Kings instead of Wisdom. This only works for campfire buffs you have too, and only when they have 30 minutes or more left. You can turn it off under Settings, Auto-assign.
+- **Campfire buffs in Auto-assign:** players first get the blessings that the campfire doesn't already give them. For example, a healer with a Mana Well buff gets Kings instead of Wisdom. It assumes that everyone with a campfire buff has the same ones as you, because the game doesn't show what others got. So sit at the same fire as your group, or turn it off under Settings, Auto-assign. Only campfire buffs with 30 minutes or more left count.
 - **A key for Next:** bind the Next button under Settings, Bar. The key also works while the casting bar is hidden.
 - **Choose what Report writes:** auras, seals, blessings, or any mix of them, under Settings, General.
 

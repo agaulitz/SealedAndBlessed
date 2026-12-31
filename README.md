@@ -71,7 +71,7 @@ Under Settings, General you can pick any bar texture and font your other addons 
 
 A Lodestone gives a weaker Might, a Mana Well a weaker Wisdom and a Fish Bowl a weaker Kings, and none of them stacks with the blessing. So Auto-assign first gives a player the blessings on their list that the campfire doesn't cover. A holy paladin with Wisdom from the campfire gets Kings; with both, Wisdom.
 
-**This only works for campfire buffs you have too.** The game doesn't show you the others: if you have Wisdom from the campfire but not Might, only Wisdom counts for your group. It doesn't have to be from the same fire. A buff counts with 30 minutes or more left. It is looked at only when you click Auto-assign. Switch it off with **Count campfire buffs** under Settings, Auto-assign.
+**It assumes that everyone with a campfire buff has the same ones as you.** The game shows who has a campfire buff and for how long, but lists your own features on everyone. So sit at the same fire as your group. If someone sat at another fire, the assumption can be wrong and they may get a less useful blessing. Without a campfire buff of your own, nobody's counts. A buff counts with 30 minutes or more left. It is looked at only when you click Auto-assign. Switch it off with **Count campfire buffs** under Settings, Auto-assign.
 
 ## Limits set by the game
 
