@@ -1,0 +1,34 @@
+# A version tag (v1.2.3) runs the tests and then puts the version on GitHub and CurseForge.
+# Started by hand it's a trial: everything but the uploads.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TRIAL: ${{ github.event_name == 'workflow_dispatch' }}
+    steps:
+      # GitHub's own, and the only code here that isn't ours.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash .github/release.sh check
+      - name: Tests
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq luajit
+          luajit tests/run.lua
+      - run: bash .github/release.sh build
+      - name: Upload
+        run: bash .github/release.sh upload
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          GH_TOKEN: ${{ github.token }}

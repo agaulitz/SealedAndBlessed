@@ -1,9 +1,0 @@
-package-as: SealedAndBlessed
-
-manual-changelog:
-  filename: curseforge/changelog.md
-  markup-type: markdown
-
-ignore:
-  - curseforge
-  - tests
