@@ -1,0 +1,74 @@
+# A version tag (v1.2.3) runs the tests, builds the zip, and puts it on CurseForge and GitHub.
+# Started by hand it does the same but uploads nothing. The zip is then kept with the run.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TRIAL: ${{ github.event_name == 'workflow_dispatch' }}
+    steps:
+      # Actions are pinned to a commit, because they run with the upload token.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the version, patch notes and CurseForge settings
+        id: check
+        env:
+          HAS_TOKEN: ${{ secrets.CF_API_TOKEN != '' }}
+        run: |
+          toc() { sed -n "s/\r$//; s/^## $1: *//p" SealedAndBlessed.toc; }
+          version=$(toc Version)
+          project=$(toc X-Curse-Project-ID)
+          notes=$(sed -n '1{s/\r$//; s/^## //p}' curseforge/changelog.md)
+          failed=0
+          problem() { echo "::$1::$2"; [ "$1" = warning ] || failed=1; }
+          # In a trial run, what only an upload needs is a warning.
+          upload=error; [ "$TRIAL" = true ] && upload=warning
+
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || problem error "The TOC has no plain version: '$version'."
+          [ "$TRIAL" = true ] || [ "$GITHUB_REF_NAME" = "v$version" ] || problem error "The tag is $GITHUB_REF_NAME, but the TOC says $version."
+          [ "$notes" = "$version" ] || problem $upload "The patch notes are for '$notes', not $version."
+          [[ "$project" =~ ^[0-9]+$ ]] || problem $upload "The TOC has no X-Curse-Project-ID."
+          [ "$HAS_TOKEN" = true ] || problem $upload "The secret CF_API_TOKEN is missing."
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          exit $failed
+
+      - name: Run the tests
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq luajit
+          luajit tests/run.lua
+
+      - name: Build and upload
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
+        with:
+          args: ${{ env.TRIAL == 'true' && '-d' || '' }} -n "SealedAndBlessed-${{ steps.check.outputs.version }}:Sealed & Blessed ${{ steps.check.outputs.version }}"
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          GH_API_TOKEN: ${{ github.token }}
+
+      - name: Name the GitHub release
+        if: env.TRIAL != 'true'
+        run: gh release edit "$GITHUB_REF_NAME" --title "Sealed & Blessed ${{ steps.check.outputs.version }}"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Keep the zip of a trial run
+        if: env.TRIAL == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trial
+          path: .release/*.zip
+          include-hidden-files: true
+          retention-days: 7
