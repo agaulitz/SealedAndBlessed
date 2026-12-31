@@ -19,9 +19,10 @@ Type `/sb` or click the minimap button to open the board. On the casting bar, le
 
 The leader and raid assistants can change everyone's assignments. Everyone else can change only their own, unless a paladin turns on **Free Assignment**.
 
-## Good to know
+## Notes
 
 - Blessings and auras sync both ways with PallyPower. Seals are only visible to players with Sealed & Blessed, but **Report** writes them to group chat.
 - The seal on the boss isn't tracked. Keeping it up is up to the paladin.
+- Created by AI (Claude).
 
 MIT licence. Not made by or connected to the authors of PallyPower, ElvUI or EllesmereUI.
