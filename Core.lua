@@ -3,7 +3,7 @@ local addonName, ns = ...
 local Data = ns.Data
 
 ns.addonName = addonName
-ns.version = "1.1.0"
+ns.version = "1.1.1"
 
 -- Saved settings --------------------------------------------------------------
 

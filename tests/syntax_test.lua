@@ -12,6 +12,16 @@ T.test("TOC files compile", function()
 	assert(count >= 17, "files " .. count)
 end)
 
+T.test("the minimap button has the addon list icon", function()
+	local icon
+	for line in io.lines("SealedAndBlessed.toc") do icon = icon or line:match("^## IconTexture: (%S+)") end
+	local used
+	for line in io.lines("Board.lua") do
+		used = used or line:find(assert(icon, "no icon"):gsub("\\", "\\\\"), 1, true)
+	end
+	assert(used, "another icon")
+end)
+
 -- The game shows a green square for an icon it can't find or read, without an error.
 T.test("the addon list icon is a texture the game can read", function()
 	local path
