@@ -2,14 +2,14 @@
 
 **Name:** Sealed & Blessed
 
-**Summary:** Assign seals, auras and blessings by talent spec, then cast them from a small, clean bar. Works with PallyPower users in your group.
+**Summary:** Assign, cast and track paladin auras, seals and blessings, planned by talent spec instead of by class. Works alongside PallyPower.
 
 **Class:** Addons
 **Main category:** Buffs & Debuffs
 **Additional categories:** Paladin, Class, Combat
 
 **Logo:** `logo.png` (400x400). `logo.svg` is the source, and `Media/Icon.tga` is the same picture for the in-game addon list.
-**Description:** `description.md`, in Markdown.
+**Description:** `description.md`, in Markdown. The README has the same text, from Features to Notes.
 **Changelog for the file:** `changelog.md`, in Markdown.
 **Gallery:** `gallery/`, drawn by `gallery.lua`. Examples only: replace them with screenshots from the game.
 **Licence:** MIT

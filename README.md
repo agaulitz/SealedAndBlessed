@@ -1,87 +1,45 @@
 # Sealed & Blessed
 
-Assigns and tracks paladin auras, seals and blessings in WoW Forever. It plans by talent spec instead of by class, and works together with players who use PallyPower, Benediction or anything else that speaks PallyPower's messages.
+Assigns, casts and tracks paladin auras, seals and blessings in WoW Forever.
 
-`/sb` or the minimap button opens the board.
+![The board with one paladin's aura, seal and blessings per class](curseforge/gallery/board-ingame.png)
 
-It can be on at the same time as PallyPower, which is handy for comparing them, but use one of them in a real raid. Both send assignments in your name and neither listens to the other on the same computer, so other players see whichever spoke last.
+## Features
 
-## The board
+- **Assigned seals:** give each paladin a judgement to keep on the boss: Wisdom, Light, Crusader or Justice. One click on your bar casts the seal.
+- **Split blessings by spec:** keeps track of both Greater and single blessings, e.g. when you have one paladin and a class with different specs and needs.
+- **Tracking per player:** a class only turns green when everyone in it has the blessing they should get from you. Hover to see who is missing what.
+- **Aura colours:** green means your assigned aura is on. Yellow means you switched to a resistance aura (Shadow, Frost or Fire), so you can swap for one fight without being reassigned. Red means no aura, or the wrong main aura (Devotion, Retribution or Concentration).
+- **Auto-assign:** one click fills in every paladin. You can sort the preferred auras, seals and blessings for each spec.
+- **Campfire buffs:** Auto-assign gives players the blessings they don't already have from a campfire first. **Due to recent changes** to the game, you can't see which campfire buffs other players have, so it assumes that they have the same ones as you. Sit at the same fire as your group. You can turn it off.
+- **Next button:** keep clicking it to cast whatever is needed most, in the right order. You can bind it to a key, which also works with the bar hidden.
+- **Report:** writes the assignments to group chat. You choose whether it includes auras, seals and blessings.
 
-One row per paladin, and from left to right **aura, seal, blessings per class**. It shows who is assigned what. How the buffs stand is on the casting bar, and in the tooltips here.
+## Matches your UI
 
-- Click or scroll a cell to change it, right-click to go back.
-- `+2` on a cell means two players of that class get a single blessing from this paladin instead.
-- Click a class icon to see its players, their specs, and every paladin's blessing on them. Click there to give one player a single blessing.
-- Right-click a paladin's name to set their spec by hand or leave them out of auto-assign.
+**Works with ElvUI and EllesmereUI** textures and fonts, or any others shared through LibSharedMedia. The bar can be horizontal or vertical, and you can change its size, spacing, colours, border and opacity, or hide the parts you don't use.
 
-**Seal** is the judgement that paladin keeps on the boss. Only players with Sealed & Blessed see it; use **Report** to tell the others in chat.
+## How to use it
 
-| Button | Does |
-|---|---|
-| Auto-assign | Auras, seals and blessings for everyone. The small arrow does just one of them. |
-| Free Assignment | Lets anyone in the group with the addon change *your* row. |
-| Clear | Empties every row you may change. |
-| Report | Writes the assignments to group chat. Choose auras, seals and blessings under Settings, General. |
+Type `/sb` or click the minimap button to open the board. On the casting bar, left-click a class for the Greater Blessing and right-click for the next single one.
 
-The leader and raid assistants can change everyone. Everyone can change themselves. The same is checked for changes that come in from others.
+The leader and raid assistants can change everyone's assignments. Everyone else can change only their own, unless a paladin turns on **Free Assignment**.
 
-## Auto-assign
+## Notes
 
-With N paladins, everyone gets the first N blessings on their spec's list. Greater Blessings are picked so that the fewest players need a single one. Four druids, two paladins: one gives Greater Kings, the other Greater Might and a single Wisdom to each restoration druid.
+- Blessings and auras sync both ways with PallyPower. Seals are only visible to players with Sealed & Blessed, but **Report** writes them to group chat.
+- The seal on the boss isn't tracked. Keeping it up is up to the paladin.
+- Created by AI (Claude).
 
-The defaults:
+Found a bug or have an idea? Open an issue on [GitHub](https://github.com/agaulitz/SealedAndBlessed/issues).
 
-| Spec | Blessings, best first |
-|---|---|
-| Arms and Fury warrior, rogue | Might, Kings |
-| Retribution paladin | Might, Kings, Wisdom |
-| Protection warrior | Kings, Might |
-| Protection paladin, Feral druid, Survival hunter, Enhancement shaman | Kings, Might, Wisdom |
-| Beast Mastery and Marksmanship hunter | Kings, Wisdom, Might |
-| Mage, warlock, Shadow priest, Balance druid, Elemental shaman | Kings, Wisdom |
-| All healers | Wisdom, Kings |
+The [manual](MANUAL.md) explains everything in detail: the board, how Auto-assign chooses, the casting bar and the limits set by the game.
 
-| Paladin | Aura | Seal |
-|---|---|---|
-| Holy | Concentration, Devotion, Retribution | Wisdom, Light |
-| Protection | Devotion, Retribution, Concentration | Wisdom, Light |
-| Retribution | Retribution, Devotion, Concentration | Crusader, Wisdom, Light |
+## Install
 
-The blessings were compared in December 2026 with the [WoWSims Forever](https://wowsims.com/forever) simulator, its stat weights and character stats from raid logs. At level 60 Might is 133 melee attack power, Wisdom 40 mana per 5 seconds and Kings 10% of all stats. Might does nothing for ranged attacks or spells. Close calls: Retribution (Might or Kings), and Frost mage, warlock and Elemental shaman (Kings or Wisdom). For healers it is mana that was compared: over three minutes Wisdom gives 1.4 to 3 times what Kings does.
-
-An aura is given once per party, a resistance aura and a seal once per raid. All lists can be sorted per spec under Settings, Auto-assign.
-
-Specs come from, in this order: what you set by hand, the player's own addon (Sealed & Blessed, or BigWigs and others with LibSpecialization), and inspecting their talents. Inspecting needs them nearby and you out of combat. Until a spec is known, the class's own list is used.
-
-## The casting bar
-
-For paladins. **Aura, seal, classes, next**, side by side or stacked (Settings, Bar).
-
-- **Class:** left-click casts the Greater Blessing, right-click the next single one that is due. Hover for the players; click one to bless only them. The button shows only the status colour; the time left is in the list you get on hover.
-- **Next:** whatever is most useful now. A class gets its Greater Blessing, even for one player if you have the legacy talent Reagent Economy (no symbols needed) or Permanence (lasts longer). Without them, a lone player who needs one gets a single blessing, which saves a Symbol of Kings. Sealed & Blessed notices both talents from your own casts. Otherwise single blessings are only for players whose spec needs something else than the rest of their class, and come after it, because casting a Greater Blessing removes your own singles from that class. Give it a key under Settings, Bar; the key also works while the bar is hidden. During a fight it keeps the spell and target it had at the start. If you have no symbols, it uses single blessings, unless the Reagent Economy legacy talent makes Greater Blessings free.
-- **Aura:** green with your assigned aura on, yellow with a resistance aura on instead, red with none or another one. So you can switch to a resistance aura for one fight without being reassigned.
-- For blessings, red is missing, yellow is running out, green is fine. `~` means the time is an estimate. The seal is always green: judging uses it up, so its colour would say nothing.
-
-## Textures and fonts
-
-Under Settings, General you can pick any bar texture and font your other addons share through LibSharedMedia, such as those from ElvUI. The bar textures of EllesmereUI are listed too, as "Ellesmere: ...". If the addon a texture comes from is turned off, Sealed & Blessed uses its own.
-
-### Campfire buffs
-
-A Lodestone gives a weaker Might, a Mana Well a weaker Wisdom and a Fish Bowl a weaker Kings, and none of them stacks with the blessing. So Auto-assign first gives a player the blessings on their list that the campfire doesn't cover. A holy paladin with Wisdom from the campfire gets Kings; with both, Wisdom.
-
-**Due to recent changes to the game (December 2026), you can't see which campfire buffs other players have.** You can only see that they have one and how long it lasts; its tooltip lists your own on everyone. So Auto-assign assumes that everyone with a campfire buff has the same ones as you. Sit at the same fire as your group. If someone sat at another fire, the assumption can be wrong and they may get a less useful blessing. Without a campfire buff of your own, nobody's counts. A buff counts with 30 minutes or more left. It is looked at only when you click Auto-assign. Switch it off with **Count campfire buffs** under Settings, Auto-assign.
-
-## Limits set by the game
-
-- Buttons can't change their target or spell during combat. They update when it ends.
-- The game may hide buffs from addons in combat. The last known times keep running and are marked `~`.
-- Addon messages can be blocked during boss fights. They are sent afterwards.
-
-## Commands
-
-`/sb` with `auto`, `bar`, `lock`, `settings`, `report` or `probe`. `probe` prints what works on your client, for bug reports.
+1. Download the `SealedAndBlessed` zip (not "Source code") from the [latest release](https://github.com/agaulitz/SealedAndBlessed/releases/latest).
+2. Extract it into `World of Warcraft\_forever_\Interface\AddOns`.
+3. Type `/reload` in the game, or restart it if the addon doesn't show up.
 
 ## Tests
 
